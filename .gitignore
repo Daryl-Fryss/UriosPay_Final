@@ -1,0 +1,22 @@
+# ---------------------------------------------------------------
+# UriosPay .gitignore
+# Anything that holds a secret or is built by a tool stays OUT of Git.
+# ---------------------------------------------------------------
+
+# Real configuration (database, SMTP, CAPTCHA and encryption secrets).
+# Only config.sample.php (fake values) is committed.
+config.php
+.env
+
+# Composer dependencies. Anyone can rebuild them with: composer install
+vendor/
+
+# Error logs and the private log folder
+*.log
+logs/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
