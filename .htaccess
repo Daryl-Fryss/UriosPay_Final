@@ -1,0 +1,19 @@
+# UriosPay - root .htaccess (Apache, XAMPP)
+# Needs "AllowOverride All" for htdocs, which is XAMPP's default.
+
+# 1. Directory listing OFF: opening a folder shows no file list.
+Options -Indexes
+
+# 2. A friendly, non-revealing message for missing pages.
+ErrorDocument 404 "Page Not Found"
+ErrorDocument 403 "Page Not Found"
+
+# 3. Never serve the Git folder (it holds your whole history).
+RedirectMatch 404 /\.git
+
+# 4. Never serve these file types or names from the browser.
+<FilesMatch "(\.(md|sql|lock)$|^composer\.json$|^config\.sample\.php$|^\.git)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
