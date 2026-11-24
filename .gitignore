@@ -15,6 +15,10 @@ vendor/
 *.log
 logs/
 
+# Private demo credentials and database backups
+demo-accounts.txt
+backups/
+
 # Editor and operating-system files
 .vscode/
 .idea/
