@@ -1,173 +1,121 @@
-# UriosPay Seed Settings and Validation Rules
+# UriosPay Settings and Validation Rules (Authoritative)
 
-**Seed:** D1 = 3, D2 = 1 (see `seed-table.md` for the formulas and working)
-**Handout reference:** Sections 2.2, 4, 5, 6, 8 and 12
+**Source of truth in code:** `php/seed_settings.php`
+**Supersedes:** the earlier draft derived from the handout's Section 2.2 formulas.
+The updated authoritative values below are the ones implemented.
 
-Every number below lives in **one** place in the code (a single settings file in `php/`). No other file may contain these numbers directly. The server enforces all of them. JavaScript only helps the user and is never the only check.
+## 1. Limits and timers
 
-## 1. Seeded settings
+| Setting | Value | Enforced in |
+|---|---:|---|
+| Minimum username length | 6 | Registration (browser + server) |
+| Maximum username length | 20 | Registration (browser + server) |
+| Minimum password length | 8 | Registration, Change Password |
+| Maximum password length | 64 characters / 72 bytes | Registration, Change Password |
+| Maximum length of each name field | 50 | Registration, admin setup |
+| Failed log-ins before “Forgot Password? Reset Here” appears | 2 | Log-in page (UI only) |
+| Lockout tier 1 | 3 failures → 15 seconds | Server + database |
+| Lockout tier 2 | 6 failures → 30 seconds | Server + database |
+| Lockout tier 3 | 9 failures → 60 seconds | Server + database |
+| OTP length | 6 digits | Server |
+| OTP expiry | 5 minutes | Server + database |
+| Wrong OTP entries before cancellation | 3 | Server + database |
+| OTP resend cooldown | 60 seconds | Server + database |
+| OTP resend limit | first send + 3 resends per 15 minutes | Server + database |
+| IP block threshold | 10 failed password attempts | Server + database |
+| IP failure window | 10 minutes | Server + database |
+| IP block duration | 10 minutes | Server + database |
+| Default idle session timeout | **15 minutes** | Server + JavaScript countdown |
+| Optional short demo timeout | **10 seconds** | Server + JavaScript countdown |
+| Warning before the 15-minute timeout | 60 seconds | JavaScript + server value |
+| Minimum age | 18 years | Registration |
+| Password history | newest 3 hashes | Change Password |
+| Authentication questions | user chooses **3 different** from the 8-question bank | Registration, Forgot Password |
+| Answer length / characters | 2–50, letters and spaces, no double space | Registration, recovery |
+| Dashboard auto-refresh | 60 seconds | Admin page + JSON endpoint |
+| Latest events shown | 50 | Admin dashboard |
+| Monitor window | 24 hours | `scripts/monitor.php` |
+| Monitor pattern 3 window / threshold | 10 minutes / 5 OTP failures | Monitor script |
+| Monitor pattern 2 threshold | 3 different IPs for one username | Monitor script |
+| Off-hours window | 12:00 AM to 4:59 AM Philippine time | Monitor script |
+| Simulated currency | PHP | Wallet |
+| Simulated transfer range | ₱1.00–₱100,000.00 | Transfer |
+| Simulated withdrawal range | ₱100.00–₱50,000.00 | Withdrawal |
 
-| Setting | Value | Unit | Enforced where |
-|---|---:|---|---|
-| Minimum username length | 6 | characters | Registration (browser and server) |
-| Maximum username length | 17 | characters | Registration (browser and server) |
-| Minimum password length | 9 | characters | Registration, Change Password |
-| Maximum password length | 64 | characters | Registration, Change Password (fixed by handout) |
-| Maximum length of each name field | 21 | characters | Registration |
-| Failed log-ins before "Forgot Password?" appears | 3 | attempts | Log-in page |
-| Lockout tier 1 (after 3 failures) | 18 | seconds | Server and database |
-| Lockout tier 2 (after 6 failures) | 36 | seconds | Server and database |
-| Lockout tier 3 (after 9 failures) | 72 | seconds | Server and database |
-| OTP expiry | 4 | minutes | Server and database |
-| Idle session timeout | 8 | minutes | Server (every protected page) |
-| IP block threshold | 9 | failures in 10 minutes, any account | Server and database |
-| Authentication questions | Q2, Q5, Q7 | question numbers | Registration, Forgot Password |
+> **Conflict note.** The handout's formula table would yield different values
+> (for example username max 17, password min 9, lockout 18/36/72 seconds, OTP
+> 4 minutes, idle 8 minutes, IP threshold 9). The project's updated
+> authoritative table replaces those draft values. Likewise, the handout fixes
+> Q2/Q5/Q7 by seed, while the updated requirement lets the user choose three
+> different questions from the same bank. Both conflicts are recorded in
+> `docs/design-decisions.md`.
 
-## 2. Fixed values from the handout (not seeded)
+## 2. Switching the idle timeout
 
-| Setting | Value | Handout section |
-|---|---|---|
-| OTP length | 6 digits | 6 |
-| Wrong OTP entries before the OTP is cancelled | 3 | 6 |
-| OTP resend cooldown | 60 seconds | 6 |
-| Maximum OTP resends | 3 per 15 minutes | 6 |
-| IP block window | 10 minutes | 12 |
-| Idle warning before logout | 1 minute | 8 |
-| Minimum age to register | 18 years | 4.6 |
-| Passwords remembered (cannot be reused) | last 3 | 10, 12 |
-| Dashboard auto-refresh | 60 seconds | 13 |
-| Latest events shown on dashboard | 50 | 13 |
-| Monitoring window | last 24 hours | 14 |
-| Off-hours window (Philippine time) | 12:00 AM to 5:00 AM | 14 |
-| Monitor pattern 2 | 3 or more different IPs | 14 |
-| Monitor pattern 3 | 5 or more `OTP_FAILED` in 10 minutes | 14 |
+Edit **only** `C:\xampp\uriospay_private\config.php`:
 
-## 3. Registration validation rules
+```php
+'app' => [
+    // ...
+    'idle_mode' => '15_minutes',  // handout setting (default)
+    // 'idle_mode' => '10_seconds', // optional short classroom demo
+],
+```
 
-Every rule is checked in **JavaScript and PHP**. The PHP check must still work when JavaScript is turned off.
+No code change is needed. The server, the countdown and the warning message all
+read this value. The default shows the exact 15-minute message after a one-minute
+warning; the optional 10-second mode is useful for a quick classroom demonstration.
 
-### 3.1 ID Number
+## 3. Password strength (design decision)
 
-| Rule | Detail |
-|---|---|
-| Format | Four digits, a hyphen, four digits. Placeholder `xxxx-xxxx` |
-| Key | Primary key of the `users` table |
-| Required | Yes |
+A password is **Weak regardless of score** if it:
 
-| Input | Message |
-|---|---|
-| `1234-567` | ID Number must follow the format xxxx-xxxx. |
-| Already in the database | This ID Number is already registered. |
+- is on the common-password list (`password`, `12345678`, `qwerty123`, …),
+- is a single character repeated,
+- is shorter than 8 characters, or
+- contains the username, first name or family name (4+ letters, case-insensitive).
 
-### 3.2 Name fields (First, Middle, Family, Name Extension)
+Otherwise score +1 for lowercase, uppercase, digit, symbol, length ≥ 12 and
+length ≥ 16. Score 0–2 = Weak (refused), 3–4 = Medium, 5–6 = Strong.
 
-All of these apply to every name field.
+## 4. Name rules
 
-- Letters only, no digits
-- No special characters
-- No digit followed by letters (for example `4nn`)
-- No double spaces
-- Not all capital letters
-- No three identical letters in a row, upper or lower case (`Juaaan` and `JuAaan` are both rejected)
-- First letter of each word capital, the rest small (`Juan Carlo` is correct)
-- At least 2 characters and at most **21**
-- Middle Name is optional, but if anything is typed, every rule above applies
-- Name Extension is optional: dropdown with Jr., Sr. and Other. If the user picks Other and types a value (I, II, III, IV, IX, X), save exactly what was typed. Do not add it to the dropdown list in the database.
+All four name fields:
 
-| Input | Field | Message |
-|---|---|---|
-| `juan` | First Name | First letter of your name must be capital. |
-| `JUAN` | First Name | Do not use all capital letters. |
-| `Ju4n` | First Name | Numbers are not allowed in First Name. |
-| `Juan!` | First Name | Special characters are not allowed in First Name. |
-| `Juan  Carlo` | First Name | Double space is not allowed. |
-| `Juaaan` | First Name | Three consecutive identical letters are not allowed. |
+- letters only, no digits or symbols,
+- no double spaces,
+- not all capitals,
+- no three identical letters in a row (case-insensitive),
+- first letter of each word capital, the rest small,
+- 2–50 characters.
 
-### 3.3 Birthdate and Age
+Middle Name is optional but the rules apply if filled. Name Extension accepts
+`Jr.`, `Sr.`, or a typed Roman numeral / Title Case value under “Other” and is
+saved exactly as typed.
 
-| Rule | Detail |
-|---|---|
-| Age | Calculated automatically from Birthdate; the Age field is read-only |
-| Server | Recalculates age itself and never trusts the Age sent by the browser |
-| Future date | Rejected |
+Address: Purok/Street allows letters, digits and spaces (3–50); Barangay, City,
+Province and Country are Title Case letters/spaces and accept lowercase
+connectors such as `del`, `de` and `of`; ZIP is exactly 4 digits.
 
-| Input | Message |
-|---|---|
-| Age under 18 | You must be at least 18 years old to register. |
-
-### 3.4 Address
-
-| Field | Rule |
-|---|---|
-| Purok / Street | Required. Letters, digits and spaces. No double spaces. 3 to 50 characters. |
-| Barangay | Required. Letters and spaces. Title Case. 2 to 50 characters. |
-| Municipality / City | Required. Letters and spaces. Title Case. 2 to 50 characters. |
-| Province | Required. Letters and spaces. Title Case. 2 to 50 characters. |
-| Country | Required. Letters and spaces. Title Case. |
-| ZIP Code | Required. Exactly 4 digits. |
-
-### 3.5 Email
-
-| Rule | Detail |
-|---|---|
-| Format | Valid email, no spaces |
-| Length | At most 100 characters |
-| Storage | Lowercase |
-| Unique | Yes |
-| Inbox | Must be a real inbox you can open on demo day |
-
-| Input | Message |
-|---|---|
-| `juan@` | Please enter a valid email address. |
-| Already in the database | This email is already registered. |
-
-### 3.6 Username and Password
+## 5. ID, e-mail, username
 
 | Field | Rule |
 |---|---|
-| Username | Letters and digits only. Starts with a letter. 6 to 17 characters. Unique. |
-| Username check | Live availability check while typing, result shown under the field |
-| Password | At least 9 and at most 64 characters |
-| Strength meter | Live: Weak, Medium or Strong. Weak cannot be submitted. |
-| Re-enter Password | Must match the password |
+| ID Number | `xxxx-xxxx`, primary key, unique, stored exactly |
+| E-mail | valid format, lowercase, ≤100 characters, unique |
+| Username | starts with a letter, letters/digits only, 6–20 characters, unique |
+| Password | 8–64 characters, ≤72 bytes, not Weak, matches confirmation |
 
-| Input | Message |
-|---|---|
-| Passwords differ | Passwords do not match. |
+## 6. System fields (four at registration; salary by payroll)
 
-The exact rules for Weak, Medium and Strong are **my own design decision** and are written in the Design Decisions document.
-
-### 3.7 Authentication answers
-
-| Rule | Detail |
-|---|---|
-| Questions | Q2, Q5, Q7 (all three required) |
-| Length | 2 to 50 characters |
-| Characters | Letters and spaces only |
-| Spacing | No double spaces |
-| Storage | Converted to lowercase, then hashed |
-
-### 3.8 Privacy consent
-
-| Rule | Detail |
-|---|---|
-| Checkbox | Required and **unchecked by default** |
-| Wording | I have read the Privacy Notice and agree to the collection and processing of my personal data in accordance with the Data Privacy Act of 2012 (RA 10173). |
-| Stored | Date and time of consent |
-
-| Input | Message |
-|---|---|
-| Box not ticked | You must agree to the Privacy Notice to register. |
-
-## 4. Messages fixed by the handout for other flows
-
-| Where | Situation | Message |
+| Field | Rule | Message |
 |---|---|---|
-| Log-in | Any failure (wrong username or wrong password) | Invalid username or password. |
-| Change Password | New password matches a recent one | You cannot reuse a recent password. |
-| Change Password | Success | Successfully Change Password |
-| Change Password | Password and re-entry differ | Mismatch Password |
+| Contact Number | 11 digits, starts with 09 | Contact Number must be 11 digits and start with 09. |
+| Employee Type | `teacher`, `faculty`, `non_teaching` only | Please select a valid employee type. |
+| Date Hired | real date, not future, not before 18th birthday | see `error-message-mapping.md` |
+| Position | letters, numbers, spaces, apostrophes, hyphens; 2-50; no double space | Position may contain letters, numbers, spaces, apostrophes and hyphens only, 2 to 50 characters. |
+| Monthly Salary | 1000.00-500000.00; digits + up to 2 decimals; set by admin | Monthly Salary must be an amount in pesos between 1000.00 and 500000.00, such as 24750.00. |
 
-## 5. System-specific fields
-
-The fields from my approved proposal (Appendix A), with their rules and messages, are listed in `system-scope.md`. They are added to the Error Message Mapping once Appendix A is filled in.
+The salary and linked GCash number are encrypted with AES-256-GCM. New accounts
+start with a zero salary and a zero wallet; the payroll administrator sets the
+monthly salary and posts the credit.
