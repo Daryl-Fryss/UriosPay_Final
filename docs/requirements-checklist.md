@@ -217,7 +217,7 @@ No Student Seed Table is included.
 
 ## 14. Submission package (Sec. 16.2) [P1–P6]
 
-- [x] Git repository with 30+ commits across 4 weeks (34 commits, 2–25 November; owner still needs to push)
+- [x] Git repository with 30+ commits across 4 weeks (35+ commits, 2–25 November; owner still needs to push)
 - [x] SQL dump with required tables and at least 5 test records (`database/uriospay_demo.sql`)
 - [x] System Proposal (scope) documented; signed Appendix A held by owner (owner must sign the printed copy)
 - [x] Authoritative settings table documented (no Student Seed Table)
