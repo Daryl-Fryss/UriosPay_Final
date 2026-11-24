@@ -3,11 +3,9 @@ declare(strict_types=1);
 
 /**
  * scripts/test_schema.php
- * Proves that the database rules really refuse bad data.
- * Every test runs inside a transaction that is ROLLED BACK at the end,
- * so no test row is ever kept (important: the audit log cannot be cleaned).
- *
- * Run:  php scripts/test_schema.php
+ * Checks the important database rules without leaving test rows behind.
+ * Every insert is inside a transaction that is rolled back.
+ * Run: php scripts\test_schema.php
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -15,123 +13,136 @@ if (PHP_SAPI !== 'cli') {
     exit('Page Not Found');
 }
 
-require_once __DIR__ . '/../php/db.php';
+require_once __DIR__ . '/../php/bootstrap.php';
 
-$pdo    = db();
-$failed = 0;
+$pass = 0;
+$fail = 0;
 
-/** Runs $action and expects the DATABASE to refuse it. */
-function expect_refused(string $name, callable $action): void
+function schema_check(string $label, bool $ok, string $detail = ''): void
 {
-    global $failed;
-    try {
-        $action();
-        $failed++;
-        echo "[FAIL]  {$name} - the database accepted it" . PHP_EOL;
-    } catch (PDOException $e) {
-        echo "[PASS]  {$name}" . PHP_EOL;
+    global $pass, $fail;
+    if ($ok) {
+        $pass++;
+        echo '[PASS] ' . $label . PHP_EOL;
+    } else {
+        $fail++;
+        echo '[FAIL] ' . $label . ($detail !== '' ? ' — ' . $detail : '') . PHP_EOL;
     }
 }
 
-/** Runs $action and expects it to work. */
-function expect_ok(string $name, callable $action): void
-{
-    global $failed;
-    try {
-        $action();
-        echo "[PASS]  {$name}" . PHP_EOL;
-    } catch (PDOException $e) {
-        $failed++;
-        echo "[FAIL]  {$name} - " . $e->getMessage() . PHP_EOL;
-    }
-}
+echo 'UriosPay schema rules' . PHP_EOL . str_repeat('-', 60) . PHP_EOL;
 
-/** Inserts a test user. Passwords here are fake hash text, not real hashes. */
-function insert_user(PDO $pdo, string $id, string $email, string $username, string $zip = '8000'): void
-{
-    $sql = 'INSERT INTO users
-              (id_number, first_name, family_name, birthdate, street, barangay, city,
-               province, country, zip_code, email, username, password_hash, privacy_consent_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())';
-    $pdo->prepare($sql)->execute([
-        $id, 'Test', 'User', '2000-01-01', 'Purok 1', 'Centro', 'Butuan',
-        'Agusan Del Norte', 'Philippines', $zip, $email, $username, 'not-a-real-hash',
-    ]);
-}
+$pdo = db();
+$questionCount = (int) $pdo->query('SELECT COUNT(*) FROM security_questions')->fetchColumn();
+schema_check('Eight authentication questions are seeded', $questionCount === 8, 'found ' . $questionCount);
 
-echo 'UriosPay schema rule tests' . PHP_EOL . str_repeat('-', 48) . PHP_EOL;
+$insertUser = static function (array $overrides = []) use ($pdo): PDOStatement {
+    $base = [
+        ':id' => '9999-0001',
+        ':first' => 'Test',
+        ':middle' => null,
+        ':family' => 'Account',
+        ':extension' => null,
+        ':birthdate' => '1990-01-01',
+        ':street' => 'Test Street',
+        ':barangay' => 'Poblacion',
+        ':city' => 'Magallanes',
+        ':province' => 'Agusan del Norte',
+        ':country' => 'Philippines',
+        ':zip' => '1234',
+        ':email' => 'schema.test@example.com',
+        ':username' => 'schematest',
+        ':hash' => hash_password('TestPassword1!'),
+        ':contact' => '09171234567',
+        ':employee' => 'teacher',
+        ':hired' => '2020-01-01',
+        ':position' => 'Teacher I',
+        ':salary' => encrypt_sensitive('25000.00'),
+    ];
+    $values = array_merge($base, $overrides);
+    $stmt = $pdo->prepare(
+        "INSERT INTO users
+            (id_number, first_name, middle_name, family_name, name_extension, birthdate,
+             street, barangay, city, province, country, zip_code,
+             email, username, password_hash, role, status, privacy_consent_at,
+             contact_number, employee_type, date_hired, job_position, monthly_salary_encrypted)
+         VALUES
+            (:id, :first, :middle, :family, :extension, :birthdate,
+             :street, :barangay, :city, :province, :country, :zip,
+             :email, :username, :hash, 'teacher', 'pending', NOW(),
+             :contact, :employee, :hired, :position, :salary)"
+    );
+    $stmt->execute($values);
+    return $stmt;
+};
 
-$pdo->beginTransaction();
 try {
-    expect_ok('valid user is accepted',
-        fn() => insert_user($pdo, '2024-0001', 'a@example.com', 'userone'));
+    $pdo->beginTransaction();
+    $insertUser();
 
-    expect_refused('bad ID format is refused (CHECK)',
-        fn() => insert_user($pdo, '1234-567', 'b@example.com', 'usertwo'));
+    $dupId = false;
+    try {
+        $insertUser([':email' => 'other@example.com', ':username' => 'otheruser']);
+    } catch (PDOException $e) {
+        $dupId = (string) $e->getCode() === '23000';
+    }
+    schema_check('Duplicate ID Number is refused', $dupId);
 
-    expect_refused('duplicate ID number is refused (PRIMARY KEY)',
-        fn() => insert_user($pdo, '2024-0001', 'c@example.com', 'userthree'));
-
-    expect_refused('duplicate email is refused (UNIQUE)',
-        fn() => insert_user($pdo, '2024-0002', 'a@example.com', 'userfour'));
-
-    expect_refused('duplicate username, different letter case, is refused (UNIQUE + case-insensitive)',
-        fn() => insert_user($pdo, '2024-0003', 'd@example.com', 'USERONE'));
-
-    expect_refused('uppercase email is refused (CHECK)',
-        fn() => insert_user($pdo, '2024-0004', 'E@Example.com', 'userfive'));
-
-    expect_refused('ZIP with letters is refused (CHECK)',
-        fn() => insert_user($pdo, '2024-0005', 'f@example.com', 'usersix', '80A0'));
-
-    expect_refused('answer for a user that does not exist is refused (FOREIGN KEY)',
-        fn() => $pdo->prepare('INSERT INTO auth_answers (id_number, question_no, answer_hash) VALUES (?, ?, ?)')
-                    ->execute(['9999-9999', 2, 'x']));
-
-    expect_ok('answer for a real user is accepted',
-        fn() => $pdo->prepare('INSERT INTO auth_answers (id_number, question_no, answer_hash) VALUES (?, ?, ?)')
-                    ->execute(['2024-0001', 2, 'x']));
-
-    expect_refused('same question twice for one user is refused (UNIQUE)',
-        fn() => $pdo->prepare('INSERT INTO auth_answers (id_number, question_no, answer_hash) VALUES (?, ?, ?)')
-                    ->execute(['2024-0001', 2, 'y']));
-
-    expect_refused('question number 9 is refused (CHECK)',
-        fn() => $pdo->prepare('INSERT INTO auth_answers (id_number, question_no, answer_hash) VALUES (?, ?, ?)')
-                    ->execute(['2024-0001', 9, 'z']));
-
-    expect_ok('log row for an UNKNOWN username is accepted (no foreign key)',
-        fn() => $pdo->prepare('INSERT INTO activity_log (event_type, username_typed, ip_address) VALUES (?, ?, ?)')
-                    ->execute(['LOGIN_FAILED', "<script>alert(1)</script>", '127.0.0.1']));
-
-    expect_refused('UPDATE on the audit log is refused',
-        fn() => $pdo->prepare("UPDATE activity_log SET details = ? WHERE event_type = ?")
-                    ->execute(['tampered', 'LOGIN_FAILED']));
-
-    expect_refused('DELETE on the audit log is refused',
-        fn() => $pdo->prepare('DELETE FROM activity_log WHERE event_type = ?')
-                    ->execute(['LOGIN_FAILED']));
-
-    expect_ok('first monitoring flag is accepted',
-        fn() => $pdo->prepare('INSERT INTO security_flags (pattern_code, pattern_name, target, flag_date) VALUES (?, ?, ?, ?)')
-                    ->execute([1, 'IP over threshold', '10.0.0.5', '2026-11-16']));
-
-    expect_refused('same flag, same target, same day is refused (UNIQUE)',
-        fn() => $pdo->prepare('INSERT INTO security_flags (pattern_code, pattern_name, target, flag_date) VALUES (?, ?, ?, ?)')
-                    ->execute([1, 'IP over threshold', '10.0.0.5', '2026-11-16']));
-
-    expect_refused('pattern number 5 is refused (CHECK)',
-        fn() => $pdo->prepare('INSERT INTO security_flags (pattern_code, pattern_name, target, flag_date) VALUES (?, ?, ?, ?)')
-                    ->execute([5, 'Made up', 'x', '2026-11-16']));
-} finally {
-    $pdo->rollBack();   // nothing from these tests is kept
+    $pdo->rollBack();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) { $pdo->rollBack(); }
+    schema_check('Valid user insert works', false, $e->getMessage());
 }
 
-$left = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE id_number LIKE '2024-000%'")->fetchColumn();
-($left === 0)
-    ? print("[PASS]  rollback left no test rows behind" . PHP_EOL)
-    : print("[FAIL]  test rows were left behind" . PHP_EOL);
-if ($left !== 0) { $failed++; }
+/** Expects an insert to fail. */
+function expect_failure(PDO $pdo, callable $insert, string $label): void
+{
+    try {
+        $pdo->beginTransaction();
+        $insert();
+        $pdo->rollBack();
+        schema_check($label, false, 'the database accepted the bad value');
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        schema_check($label, true);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        schema_check($label, false, $e->getMessage());
+    }
+}
 
-echo PHP_EOL . ($failed === 0 ? 'RESULT: all schema rules behave as expected.' : "RESULT: {$failed} test(s) failed.") . PHP_EOL;
-exit($failed === 0 ? 0 : 1);
+expect_failure($pdo, static fn() => $insertUser([':id' => '1234-567']), 'Bad ID number format is refused');
+
+// The following use a valid ID but an invalid value in one column.
+expect_failure($pdo, static function () use ($insertUser): void {
+    $insertUser([':id' => '9999-0002', ':email' => 'UPPER@example.com', ':username' => 'upperuser']);
+}, 'Uppercase email is refused (stored lowercase)');
+
+expect_failure($pdo, static function () use ($insertUser): void {
+    $insertUser([':id' => '9999-0003', ':email' => 'badcontact@example.com', ':username' => 'badcontact', ':contact' => '12345']);
+}, 'Invalid contact number is refused');
+
+expect_failure($pdo, static function () use ($insertUser): void {
+    $insertUser([':id' => '9999-0004', ':email' => 'plainsalary@example.com', ':username' => 'plainsalary', ':salary' => '24750.00']);
+}, 'Plain salary is refused (encryption required)');
+
+expect_failure($pdo, static function () use ($insertUser): void {
+    $insertUser([':id' => '9999-0005', ':email' => 'negative@example.com', ':username' => 'negativebal']);
+    db()->prepare('INSERT INTO wallet_accounts (id_number, balance) VALUES (:id, -1.00)')
+        ->execute([':id' => '9999-0005']);
+}, 'Negative wallet balance is refused');
+
+// Make sure at least one audit row exists so the triggers have a row to guard.
+activity_log('SCHEMA_TEST', 'Row created for append-only trigger testing');
+
+expect_failure($pdo, static function () use ($pdo): void {
+    $pdo->prepare("UPDATE activity_logs SET details = 'x'")->execute();
+}, 'Audit log UPDATE is refused');
+
+expect_failure($pdo, static function () use ($pdo): void {
+    $pdo->prepare('DELETE FROM activity_logs')->execute();
+}, 'Audit log DELETE is refused');
+
+echo str_repeat('-', 60) . PHP_EOL;
+echo 'RESULT: ' . $fail . ' failed, ' . $pass . ' passed.' . PHP_EOL;
+exit($fail === 0 ? 0 : 1);

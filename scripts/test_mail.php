@@ -2,14 +2,11 @@
 declare(strict_types=1);
 
 /**
- * scripts/test_mail.php  -  sends ONE test email through your SMTP settings.
- * This is the "one test email sent" proof for Checkpoint 1.
+ * scripts/test_mail.php
+ * Sends one test message through the existing Gmail SMTP configuration.
+ * Run: php scripts\test_mail.php your.inbox@gmail.com
  *
- * Run:   php scripts/test_mail.php you@example.com
- * Debug: php scripts/test_mail.php you@example.com --debug
- *
- * Needs PHPMailer:   composer require phpmailer/phpmailer
- * The test email contains NO password, OTP or secret.
+ * The SMTP password is read from the private config and never printed.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -17,114 +14,29 @@ if (PHP_SAPI !== 'cli') {
     exit('Page Not Found');
 }
 
-use PHPMailer\PHPMailer\Exception as MailException;
-use PHPMailer\PHPMailer\PHPMailer;
+require_once __DIR__ . '/../php/bootstrap.php';
 
-require_once __DIR__ . '/../php/config_loader.php';
-require_once __DIR__ . '/../php/error_logger.php';
-require_once __DIR__ . '/../php/seed_settings.php';
-
-$autoload = __DIR__ . '/../vendor/autoload.php';
-if (!is_file($autoload)) {
-    fwrite(STDERR, 'PHPMailer is not installed. Run:  composer require phpmailer/phpmailer' . PHP_EOL);
-    exit(1);
-}
-require_once $autoload;
-
-// ---- read the command line ----
-$to    = $argv[1] ?? '';
-$debug = in_array('--debug', $argv, true);
-
-if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
-    fwrite(STDERR, 'Usage: php scripts/test_mail.php your.inbox@example.com [--debug]' . PHP_EOL);
+$to = $argv[1] ?? '';
+if (validate_email($to) !== null) {
+    fwrite(STDERR, 'Usage: php scripts\\test_mail.php your.inbox@gmail.com' . PHP_EOL);
     exit(1);
 }
 
-// ---- read the SMTP settings ----
-try {
-    $smtp = app_config()['smtp'] ?? null;
-    if (!is_array($smtp)) {
-        throw new RuntimeException('The smtp section is missing from config.php.');
-    }
-} catch (Throwable $e) {
-    fwrite(STDERR, $e->getMessage() . PHP_EOL);
-    exit(1);
-}
+echo 'Sending a test message to ' . $to . ' ...' . PHP_EOL;
 
-foreach (['host', 'port', 'encryption', 'from_email', 'from_name'] as $key) {
-    if (!array_key_exists($key, $smtp) || config_is_placeholder($smtp[$key])) {
-        fwrite(STDERR, "smtp.{$key} is missing or still CHANGE_ME in your config.php." . PHP_EOL);
-        exit(1);
-    }
-}
+$html = email_shell(
+    'SMTP test message',
+    '<p style="font-size:15px;line-height:1.6;">This message confirms that UriosPay can send e-mail through the configured SMTP account.</p>'
+    . '<p style="font-size:13px;color:#5d6b82;">Sent at ' . e(pht(date('Y-m-d H:i:s'), 'F j, Y g:i A')) . ' (Philippine time).</p>'
+);
 
-$needsLogin = (string) ($smtp['username'] ?? '') !== '';
-if ($needsLogin && config_is_placeholder($smtp['password'] ?? null)) {
-    fwrite(STDERR, 'smtp.password is still CHANGE_ME in your config.php.' . PHP_EOL);
-    exit(1);
-}
+$ok = send_mail($to, 'UriosPay user', 'UriosPay SMTP test', $html, 'UriosPay SMTP test message.');
 
-// ---- build and send ----
-$now  = new DateTimeImmutable('now', new DateTimeZone(seed_setting('timezone')));
-$mail = new PHPMailer(true);   // true = errors become exceptions
-
-try {
-    $mail->isSMTP();
-    $mail->Host     = (string) $smtp['host'];
-    $mail->Port     = (int) $smtp['port'];
-    $mail->SMTPAuth = $needsLogin;
-    $mail->Timeout  = 15;
-    $mail->CharSet  = 'UTF-8';
-
-    if ($needsLogin) {
-        $mail->Username = (string) $smtp['username'];
-        $mail->Password = (string) $smtp['password'];
-    }
-
-    switch ($smtp['encryption']) {
-        case 'tls':   // STARTTLS, usually port 587
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-            break;
-        case 'ssl':   // implicit TLS, usually port 465
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-            break;
-        case 'none':  // local testing tools such as Mailpit
-            $mail->SMTPSecure  = '';
-            $mail->SMTPAutoTLS = false;
-            break;
-        default:
-            throw new RuntimeException("smtp.encryption must be 'tls', 'ssl' or 'none'.");
-    }
-
-    if ($debug) {
-        $mail->SMTPDebug   = 2;
-        // The debug text can contain your login in base64. Hide those lines.
-        $mail->Debugoutput = static function (string $text): void {
-            $text = rtrim($text);
-            if (preg_match('/CLIENT -> SERVER: [A-Za-z0-9+\/=]{12,}$/', $text) === 1) {
-                $text = preg_replace('/(CLIENT -> SERVER: ).*/', '$1[hidden]', $text);
-            }
-            echo '  ' . $text . PHP_EOL;
-        };
-        echo 'DEBUG ON. Do not paste this output in public: it can reveal server details.' . PHP_EOL;
-    }
-
-    $mail->setFrom((string) $smtp['from_email'], (string) $smtp['from_name']);
-    $mail->addAddress($to);
-    $mail->Subject = 'UriosPay SMTP test';
-    $mail->Body    = "This is a test email from UriosPay.\n\n"
-                   . 'Sent: ' . $now->format('F j, Y g:i A') . " (Philippine time)\n"
-                   . "If you can read this, your SMTP settings work.\n"
-                   . "This message contains no password or one-time code.\n";
-
-    $mail->send();
-    echo 'SENT. Check the inbox of ' . $to . ' (and the spam folder).' . PHP_EOL;
+if ($ok) {
+    echo 'SENT. Check the inbox (and the spam folder).' . PHP_EOL;
+    activity_log('SMTP_TEST', 'Test e-mail sent to a configured inbox');
     exit(0);
-
-} catch (MailException | RuntimeException $e) {
-    // PHPMailer's message never contains your password. Details go to the private log too.
-    private_log('SMTP test failed: ' . $e->getMessage());
-    fwrite(STDERR, 'NOT SENT. ' . $e->getMessage() . PHP_EOL);
-    fwrite(STDERR, 'Tip: for Gmail use an App Password, port 587 and encryption "tls".' . PHP_EOL);
-    exit(1);
 }
+
+fwrite(STDERR, 'FAILED. The technical reason is in the private error log.' . PHP_EOL);
+exit(1);

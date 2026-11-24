@@ -3,11 +3,8 @@ declare(strict_types=1);
 
 /**
  * scripts/show_seed.php
- * Prints my seed table from the real settings file and checks it against
- * the values I worked out by hand in docs/seed-table.md.
- *
- * Run:  php scripts/show_seed.php
- * Exit code 0 = every value matches, 1 = something is different.
+ * Prints the authoritative UriosPay limits and checks the constants.
+ * Run: php scripts\show_seed.php
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -15,50 +12,47 @@ if (PHP_SAPI !== 'cli') {
     exit('Page Not Found');
 }
 
-require_once __DIR__ . '/../php/seed_settings.php';
+require_once __DIR__ . '/../php/bootstrap.php';
 
-// The answers I calculated by hand for D1 = 3, D2 = 1 (docs/seed-table.md).
 $expected = [
-    'username_min'          => 6,
-    'username_max'          => 17,
-    'password_min'          => 9,
-    'name_max'              => 21,
-    'forgot_after_failures' => 3,
-    'lockout_tier1_seconds' => 18,
-    'lockout_tier2_seconds' => 36,
-    'lockout_tier3_seconds' => 72,
-    'otp_expiry_minutes'    => 4,
-    'idle_timeout_minutes'  => 8,
-    'ip_block_threshold'    => 9,
-    'auth_question_ids'     => [2, 5, 7],
+    'username_min' => 6,
+    'username_max' => 20,
+    'password_min' => 8,
+    'password_max' => 64,
+    'name_max' => 50,
+    'forgot_after_failures' => 2,
+    'lockout_tier1_at' => 3,
+    'lockout_tier2_at' => 6,
+    'lockout_tier3_at' => 9,
+    'lockout_tier1_seconds' => 15,
+    'lockout_tier2_seconds' => 30,
+    'lockout_tier3_seconds' => 60,
+    'otp_expiry_minutes' => 5,
+    'ip_block_threshold' => 10,
+    'ip_block_window_minutes' => 10,
+    'questions_required' => 3,
 ];
 
-echo "UriosPay seed check   D1=" . SEED_D1 . "  D2=" . SEED_D2 . PHP_EOL;
+$actual = seed_settings();
+$ok = true;
+
+echo 'UriosPay authoritative settings' . PHP_EOL;
 echo str_repeat('-', 52) . PHP_EOL;
+printf("%-30s %-10s %-10s %s\n", 'Setting', 'Expected', 'Actual', 'Result');
 
-$failures = 0;
-foreach ($expected as $name => $want) {
-    $got = seed_setting($name);
-    $ok  = ($got === $want);
-    if (!$ok) {
-        $failures++;
-    }
-    printf(
-        "%-6s %-24s %s%s\n",
-        $ok ? 'OK' : 'WRONG',
-        $name,
-        is_array($got) ? 'Q' . implode(', Q', $got) : (string) $got,
-        $ok ? '' : '   (expected ' . (is_array($want) ? 'Q' . implode(', Q', $want) : $want) . ')'
-    );
+foreach ($expected as $key => $value) {
+    $actualValue = $actual[$key] ?? null;
+    $pass = $actualValue === $value;
+    $ok = $ok && $pass;
+    printf("%-30s %-10s %-10s %s\n", $key, (string) $value, (string) $actualValue, $pass ? 'PASS' : 'FAIL');
 }
 
-echo PHP_EOL . 'My three authentication questions:' . PHP_EOL;
-foreach (auth_questions() as $number => $text) {
-    echo "  Q{$number}: {$text}" . PHP_EOL;
-}
+echo str_repeat('-', 52) . PHP_EOL;
+printf("%-30s %s\n", 'Active idle timeout', idle_timeout_label() . ' (' . idle_mode() . ')');
+printf("%-30s %s\n", 'OTP length / max wrong', OTP_LENGTH . ' digits / ' . OTP_MAX_WRONG_ENTRIES);
+printf("%-30s %s\n", 'Resend cooldown / limit', OTP_RESEND_COOLDOWN_SEC . 's / ' . OTP_MAX_RESENDS . ' per ' . OTP_RESEND_WINDOW_MIN . ' min');
+printf("%-30s %s\n", 'IP block duration', IP_BLOCK_DURATION_MIN . ' minutes');
+printf("%-30s %s\n", 'Question bank size', (string) count(QUESTION_BANK));
+echo PHP_EOL . 'RESULT: ' . ($ok ? 'all authoritative values match.' : 'MISMATCH FOUND.') . PHP_EOL;
 
-echo PHP_EOL . ($failures === 0
-    ? 'RESULT: all values match the seed table.'
-    : "RESULT: {$failures} value(s) do not match.") . PHP_EOL;
-
-exit($failures === 0 ? 0 : 1);
+exit($ok ? 0 : 1);

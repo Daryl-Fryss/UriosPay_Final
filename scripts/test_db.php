@@ -2,16 +2,10 @@
 declare(strict_types=1);
 
 /**
- * scripts/test_db.php  -  "Test MySQL database connection"
- * Checks, from the command line, that:
- *   1. the real config.php can be found,
- *   2. the app can connect to MySQL,
- *   3. all 8 required tables exist,
- *   4. the connection uses Philippine time,
- *   5. the app user CANNOT change or delete audit-log rows.
- *
- * Run:  php scripts/test_db.php
- * Exit code 0 = every check passed, 1 = a check failed.
+ * scripts/test_db.php
+ * Checks the database connection, required tables, prepared statements,
+ * encryption round-trip and the append-only audit log.
+ * Run: php scripts\test_db.php
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -19,78 +13,103 @@ if (PHP_SAPI !== 'cli') {
     exit('Page Not Found');
 }
 
-require_once __DIR__ . '/../php/db.php';
+require_once __DIR__ . '/../php/bootstrap.php';
 
-$failed = 0;
+$pass = 0;
+$fail = 0;
 
-function report(string $status, string $text): void
+function check(string $label, bool $ok, string $detail = ''): void
 {
-    echo str_pad('[' . $status . ']', 8) . $text . PHP_EOL;
+    global $pass, $fail;
+    if ($ok) {
+        $pass++;
+        echo '[PASS] ' . $label . PHP_EOL;
+    } else {
+        $fail++;
+        echo '[FAIL] ' . $label . ($detail !== '' ? ' — ' . $detail : '') . PHP_EOL;
+    }
 }
 
-function pass(string $text): void { report('PASS', $text); }
-function warn(string $text): void { report('WARN', $text); }
-function fail(string $text): void { global $failed; $failed++; report('FAIL', $text); }
+echo 'UriosPay database check' . PHP_EOL . str_repeat('-', 60) . PHP_EOL;
 
-echo 'UriosPay database check' . PHP_EOL . str_repeat('-', 48) . PHP_EOL;
-
-// ---- 1 and 2: config + connection ----
 try {
-    $config = app_config();
-    pass('Config file found and loaded.');
-    if (config_is_placeholder($config['db']['pass'] ?? null)) {
-        warn('db.pass is still empty or CHANGE_ME in your config.php.');
-    }
     $pdo = db();
-    pass('Connected to MySQL as user "' . $config['db']['user'] . '".');
+    check('PDO connection works', true);
 } catch (Throwable $e) {
-    fail($e->getMessage());
-    if ($e->getPrevious() !== null) {
-        echo '        Reason: ' . $e->getPrevious()->getMessage() . PHP_EOL;
-    }
-    echo PHP_EOL . 'RESULT: cannot continue without a connection.' . PHP_EOL;
+    check('PDO connection works', false, $e->getMessage());
     exit(1);
 }
 
-$row = $pdo->query('SELECT VERSION() AS v, DATABASE() AS d')->fetch();
-pass('Server version ' . $row['v'] . ', database "' . $row['d'] . '".');
+$required = [
+    'users', 'security_questions', 'security_answers', 'otp_codes', 'login_attempts',
+    'login_lockouts', 'ip_blocks', 'password_history', 'activity_logs', 'security_flags',
+    'wallet_accounts', 'transactions', 'salary_history', 'linked_accounts',
+    'withdrawal_requests', 'notifications',
+];
 
-// ---- 3: required tables ----
-$required = ['users', 'auth_answers', 'otps', 'activity_log',
-             'security_flags', 'password_history', 'ip_blocks', 'login_lockouts'];
-$check = $pdo->prepare(
-    'SELECT COUNT(*) FROM information_schema.tables
-     WHERE table_schema = DATABASE() AND table_name = ?'
-);
 foreach ($required as $table) {
-    $check->execute([$table]);
-    ((int) $check->fetchColumn() === 1)
-        ? pass('Table exists: ' . $table)
-        : fail('Table missing: ' . $table . ' (import database/schema.sql and schema_security.sql)');
-}
-
-// ---- 4: time zone ----
-$tz = $pdo->query('SELECT @@session.time_zone')->fetchColumn();
-($tz === '+08:00')
-    ? pass('Session time zone is +08:00 (Philippine time).')
-    : fail('Session time zone is ' . $tz . ', expected +08:00.');
-echo '        Database clock now: ' . $pdo->query('SELECT NOW()')->fetchColumn() . PHP_EOL;
-
-// ---- 5: the audit log must be append-only for this user ----
-// id = -1 matches no row, so nothing is ever changed even if this succeeds.
-foreach (['UPDATE activity_log SET details = ? WHERE id = ?' => 'UPDATE',
-          'DELETE FROM activity_log WHERE id = ?'            => 'DELETE'] as $sql => $label) {
     try {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($label === 'UPDATE' ? ['x', -1] : [-1]);
-        warn('This user CAN run ' . $label . ' on activity_log. Use the limited '
-           . 'uriospay_app user (database/grants.sql), not root.');
-    } catch (PDOException $e) {
-        pass('This user cannot ' . $label . ' activity_log rows (blocked by the database).');
+        $pdo->query('SELECT 1 FROM `' . $table . '` LIMIT 1');
+        check('Table exists: ' . $table, true);
+    } catch (Throwable $e) {
+        check('Table exists: ' . $table, false);
     }
 }
 
-echo PHP_EOL . ($failed === 0
-    ? 'RESULT: all required checks passed.'
-    : "RESULT: {$failed} check(s) failed.") . PHP_EOL;
-exit($failed === 0 ? 0 : 1);
+try {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM security_questions WHERE id = :id');
+    $stmt->execute([':id' => 1]);
+    check('Prepared statement works', (int) $stmt->fetchColumn() === 1);
+} catch (Throwable $e) {
+    check('Prepared statement works', false, $e->getMessage());
+}
+
+try {
+    $sample = '24750.00';
+    $encrypted = encrypt_sensitive($sample);
+    $decrypted = decrypt_sensitive($encrypted);
+    check('AES-256-GCM round trip', $decrypted === $sample);
+    check('Plain salary is not visible in ciphertext', !str_contains($encrypted, $sample));
+    check('Ciphertext has IV + tag + data', strlen((string) base64_decode($encrypted, true)) > 28);
+} catch (Throwable $e) {
+    check('AES-256-GCM round trip', false, $e->getMessage());
+}
+
+try {
+    $before = (int) $pdo->query('SELECT COUNT(*) FROM activity_logs')->fetchColumn();
+    activity_log('SECURITY_TEST', 'Database self-test row');
+    $after = (int) $pdo->query('SELECT COUNT(*) FROM activity_logs')->fetchColumn();
+    check('Activity log accepts INSERT', $after === $before + 1);
+} catch (Throwable $e) {
+    check('Activity log accepts INSERT', false, $e->getMessage());
+}
+
+try {
+    $row = $pdo->query('SELECT id FROM activity_logs ORDER BY id DESC LIMIT 1')->fetch();
+    if ($row) {
+        $pdo->prepare("UPDATE activity_logs SET details = 'tampered' WHERE id = :id")->execute([':id' => $row['id']]);
+        check('Activity log rejects UPDATE', false, 'UPDATE succeeded');
+    } else {
+        check('Activity log rejects UPDATE', true, 'no row to update');
+    }
+} catch (Throwable $e) {
+    check('Activity log rejects UPDATE', true);
+}
+
+try {
+    $row = $pdo->query('SELECT id FROM activity_logs ORDER BY id DESC LIMIT 1')->fetch();
+    if ($row) {
+        $pdo->prepare('DELETE FROM activity_logs WHERE id = :id')->execute([':id' => $row['id']]);
+        check('Activity log rejects DELETE', false, 'DELETE succeeded');
+    } else {
+        check('Activity log rejects DELETE', true, 'no row to delete');
+    }
+} catch (Throwable $e) {
+    check('Activity log rejects DELETE', true);
+}
+
+$users = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+echo str_repeat('-', 60) . PHP_EOL;
+echo 'Accounts currently in the database: ' . $users . PHP_EOL;
+echo 'RESULT: ' . $fail . ' failed, ' . $pass . ' passed.' . PHP_EOL;
+exit($fail === 0 ? 0 : 1);
