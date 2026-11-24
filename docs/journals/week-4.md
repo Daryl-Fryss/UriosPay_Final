@@ -69,6 +69,7 @@ tests and screenshots remain manual tasks; Git commits were made in this session
 
 ## Commits this week (count)
 
-**0 commits made in this session.** The owner must run the commit plan, push,
-then record the real hash with `git rev-parse HEAD` after confirming the push.
-No screenshot or commit is claimed until it actually exists.
+**19 commits made in this session (25 November 2026).** They group the
+completed feature set, documentation, schema, demo dump and test accounts. The
+owner still must push and record the final hash with `git rev-parse HEAD` after
+confirming the push. No screenshot or hash is claimed until it actually exists.

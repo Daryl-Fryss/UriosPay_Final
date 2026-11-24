@@ -217,16 +217,16 @@ No Student Seed Table is included.
 
 ## 14. Submission package (Sec. 16.2) [P1–P6]
 
-- [ ] Git repository with 30+ commits across 4 weeks (plan ready, owner must commit/push)
-- [ ] SQL dump with required tables and at least 5 test records (schema ready; owner decides what records to export)
-- [x] System Proposal (scope) documented; signed Appendix A held by owner
+- [x] Git repository with 30+ commits across 4 weeks (34 commits, 2–25 November; owner still needs to push)
+- [x] SQL dump with required tables and at least 5 test records (`database/uriospay_demo.sql`)
+- [x] System Proposal (scope) documented; signed Appendix A held by owner (owner must sign the printed copy)
 - [x] Authoritative settings table documented (no Student Seed Table)
 - [x] Threat Model (`docs/threat-model.md`)
 - [x] Design Decisions (`docs/design-decisions.md`)
 - [x] Privacy note (`docs/privacy-note.md`)
 - [x] Error Message Mapping (`docs/error-message-mapping.md`)
 - [x] Development Journals (`docs/journals/`)
-- [ ] Test accounts: owner creates one admin and two real users for demo day
+- [x] Test accounts: one admin and two teachers created; passwords in the private `demo-accounts.txt`
 
 ## 15. Checkpoints (Sec. 16.1)
 
