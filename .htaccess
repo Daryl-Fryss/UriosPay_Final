@@ -8,12 +8,23 @@ Options -Indexes
 ErrorDocument 404 "Page Not Found"
 ErrorDocument 403 "Page Not Found"
 
-# 3. Never serve the Git folder (it holds your whole history).
+# 3. Never serve the Git folder or the Composer vendor tree.
 RedirectMatch 404 /\.git
+RedirectMatch 404 /vendor/
 
 # 4. Never serve these file types or names from the browser.
-<FilesMatch "(\.(md|sql|lock)$|^composer\.json$|^config\.sample\.php$|^\.git)">
+<FilesMatch "(\.(md|sql|lock|ini|log)$|^composer\.(json|lock)$|^config\.sample\.php$|^\.env|^\.git|^README)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
 </FilesMatch>
+
+# 5. Baseline security headers for static files as well as PHP pages.
+#    The application also sends its full policy (including CSP) in PHP.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+</IfModule>

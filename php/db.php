@@ -22,11 +22,20 @@ function db(): PDO
     }
 
     $db  = app_config()['db'];
+    $databaseName = (string) $db['name'];
+
+    // Optional override for isolated automated tests. It only accepts a
+    // plain database name and is never read from a request.
+    $override = getenv('URIOSPAY_DB_NAME');
+    if (is_string($override) && preg_match('/^[A-Za-z0-9_]{1,64}$/', $override) === 1) {
+        $databaseName = $override;
+    }
+
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=%s',
         $db['host'],
         (int) $db['port'],
-        $db['name'],
+        $databaseName,
         $db['charset'] ?? 'utf8mb4'
     );
 
@@ -37,6 +46,7 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
         $pdo->exec("SET time_zone = '+08:00'");
+        $pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     } catch (PDOException $e) {
         // Technical details go to the private log; the caller gets a safe message.
         private_log('Database connection failed: ' . $e->getMessage());
