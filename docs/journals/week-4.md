@@ -69,7 +69,7 @@ tests and screenshots remain manual tasks; Git commits were made in this session
 
 ## Commits this week (count)
 
-**20 commits made in this session (25 November 2026).** They group the
+**21 commits made in this session (25 November 2026).** They group the
 completed feature set, documentation, schema, demo dump and test accounts. The
 owner still must push and record the final hash with `git rev-parse HEAD` after
 confirming the push. No screenshot or hash is claimed until it actually exists.

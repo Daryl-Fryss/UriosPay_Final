@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/php/bootstrap.php';
 require_once __DIR__ . '/php/layout.php';
 
+require_guest();
+
 /**
  * verify_otp.php
  * ---------------------------------------------------------------------

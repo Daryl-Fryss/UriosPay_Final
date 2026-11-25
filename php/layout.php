@@ -297,6 +297,7 @@ function layout_end(): void
     } else {
         echo '<script src="' . e(asset('js/app.js')) . '"></script>';
         echo '<script src="' . e(asset('js/validation.js')) . '"></script>';
+        echo '<script src="' . e(asset('js/back-guard.js')) . '"></script>';
     }
     foreach (($GLOBALS['layout_extra_scripts'] ?? []) as $extraScript) {
         echo '<script src="' . e(asset((string) $extraScript)) . '"></script>';
@@ -313,6 +314,7 @@ function layout_end_auth(): void
     echo '</div></footer>';
     echo '<script src="' . e(asset('js/app.js')) . '"></script>';
     echo '<script src="' . e(asset('js/validation.js')) . '"></script>';
+    echo '<script src="' . e(asset('js/back-guard.js')) . '"></script>';
     echo '</body></html>';
 }
 
