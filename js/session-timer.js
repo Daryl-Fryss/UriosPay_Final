@@ -4,7 +4,8 @@
    visible countdown, the warning dialog and activity pings.
    Normal users default to 15 seconds; administrators use 15 minutes.
    Activity in any tab is shared through localStorage, but the timer is
-   never reset by a background interval: only real user actions count.
+   never reset by a background interval or by mouse movement alone: only
+   real actions (click, key, scroll, touch) count.
    ===================================================================== */
 (function () {
   'use strict';
@@ -164,13 +165,15 @@
     }
   }
 
-  ['mousemove', 'mousedown', 'click', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function (eventName) {
+  ['click', 'keydown', 'scroll', 'touchstart'].forEach(function (eventName) {
     document.addEventListener(eventName, registerActivity, { passive: true });
   });
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
-      registerActivity();
+      // Do not reset the timer when the tab becomes visible again. If the
+      // user was away longer than the timeout, paint() expires immediately.
+      paint();
     }
   });
 

@@ -128,8 +128,9 @@ Open `scripts/monitor.php` in a browser to show **Page Not Found**.
 
 ## 9. Session timeout and Back button (1 minute)
 
-- Log in as a teacher, stop interacting for 15 seconds, then click; show the
-  exact “15 seconds of inactivity” message.
+- Log in as a teacher and do not click anything; after 15 seconds the page
+  redirects by itself and shows the exact “15 seconds of inactivity” message.
+  Moving the mouse alone does not keep it alive.
 - Log in as the administrator; after more than 15 seconds the admin session is
   still active. Open Accounts and show the session-timeout selector.
 - Press Back or open the dashboard URL; show that it redirects to log-in.

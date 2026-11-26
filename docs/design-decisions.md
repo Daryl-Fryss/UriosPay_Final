@@ -180,7 +180,9 @@ and an administrator can set 15 seconds, 1 minute, 5 minutes, 15 minutes, or
 on real page requests and on activity pings. Automatic dashboard refreshes are
 deliberately excluded (`URIOSPAY_NO_ACTIVITY_TOUCH`) so a background tab cannot
 keep a session alive. Cross-tab activity is shared through `localStorage`, but
-only user input sends a ping.
+only user input sends a ping. Mouse movement alone does not reset the timer, and
+returning to a hidden tab does not reset it; if the timeout passed while the tab
+was hidden, the page expires immediately.
 
 ## 17. Payroll administrator and salary credits
 
