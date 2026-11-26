@@ -40,11 +40,11 @@ Screenshots/Week_4/
 
 | # | Feature | Exact moment to capture | Must be visible | Filename | Requirement |
 |---:|---|---|---|---|---|
-| 11 | Registration form (top) | Scroll to the top of `register.php` | Section headings, required asterisks, labels above inputs | `W2_01_register_top.png` | F1, G2 |
-| 12 | Registration validation | Submit `juan` as First Name and `1234-567` as ID | Error directly under each field | `W2_02_validation.png` | F1, S3 |
-| 13 | Invalid ID / age / consent | Submit a 17-year-old birthdate and unticked consent | Both exact messages under their fields | `W2_03_age_consent.png` | F1, F2 |
-| 14 | Security questions | Scroll to “Authentication questions” | Three selects from the handout bank; answers blank | `W2_04_questions.png` | F5 |
-| 15 | CAPTCHA | Registration bottom with image and input | CAPTCHA image, refresh link, typed answer | `W2_05_captcha.png` | F6 |
+| 11 | Registration wizard (step 1) | Open `register.php` | Five-step indicator, labels above inputs, required asterisks | `W2_01_register_top.png` | F1, G2 |
+| 12 | Registration validation | On Personal, submit `juan` as First Name and `1234-567` as ID | Error directly under each field | `W2_02_validation.png` | F1, S3 |
+| 13 | Invalid age / consent | Age error on Personal; consent error on Employment | Both exact messages under their fields | `W2_03_age_consent.png` | F1, F2 |
+| 14 | Account questions | Step 4 | Three selects from the handout bank; answers blank | `W2_04_questions.png` | F5 |
+| 15 | CAPTCHA | Step 5, Employment bottom | CAPTCHA image, refresh link, privacy consent | `W2_05_captcha.png` | F6 |
 | 16 | Honeypot evidence | After a test submission with the hidden field filled, show the log | `HONEYPOT_TRIGGERED` row, no new account | `W2_06_honeypot_log.png` | Protection 8 |
 | 17 | OTP e-mail | Open the real inbox | Subject “Verify your UriosPay account”, 6 digits, expiry, warning line (redact address) | `W2_07_otp_email.png` | F3 |
 | 18 | OTP entry | `verify_otp.php` after registration | Masked e-mail, 6-digit field, resend countdown | `W2_08_otp_page.png` | F3, S5 |

@@ -11,7 +11,8 @@ Fr. Urios Academy of Magallanes, Inc.
 
 ## What the system does
 
-- Teacher/staff registration with complete browser **and** server validation
+- Five-page teacher/staff registration wizard (Personal, Address, Account,
+  Questions, Employment) with complete browser **and** server validation
 - Privacy Notice and recorded RA 10173 consent
 - Own PHP GD image CAPTCHA on registration, log-in and password recovery
 - Six-digit e-mail OTP (5-minute expiry, single use, 3-attempt cancellation,

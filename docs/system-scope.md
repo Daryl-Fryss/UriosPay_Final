@@ -118,8 +118,8 @@ unknown username receives three decoy questions and the same messages.
 
 ## 9. In scope
 
-Registration and verification, authentication and recovery, personal wallet and
-salary records, transfers and withdrawals, notifications, security
+Five-page registration and verification, authentication and recovery, personal
+wallet and salary records, transfers and withdrawals, notifications, security
 monitoring, change e-mail, authentication-question updates, CSV export,
 database backup/restore, documentation and the four-week development evidence.
 

@@ -24,6 +24,10 @@ No Student Seed Table is included.
 
 ## 2. Registration (Sec. 4) [F1, F2, S3]
 
+- [x] Five-page registration wizard: Personal, Address, Account details,
+      Account questions, Employment
+- [x] Draft saved between pages; Back keeps the entered values (password must
+      be re-entered if the user returns to Account details)
 - [x] ID Number format, primary key, duplicate message
 - [x] First, Middle (optional), Family Name, Name Extension (optional)
 - [x] Every name rule (letters, no digits/symbols, no double space, not all caps,

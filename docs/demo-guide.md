@@ -26,12 +26,14 @@ Before you begin:
 
 ## 2. Registration with a bad input first (2 minutes)
 
-1. Open Register.
-2. Type `juan` as First Name and `1234-567` as ID Number.
-3. Submit; point to the messages directly under each field.
-4. Correct them, fill the remaining fields, choose three different questions,
-   tick consent, solve the CAPTCHA.
-5. Submit; show the OTP page.
+1. Open Register — the form is a five-page wizard: Personal, Address, Account,
+   Questions, Employment.
+2. On Personal, type `juan` as First Name and `1234-567` as ID Number.
+3. Click Next; point to the messages directly under each field.
+4. Correct them and click through Address, Account details and Account questions.
+5. On Employment, fill the employment fields, tick consent and solve the CAPTCHA,
+   then click Create account.
+6. Show the OTP page.
 
 Say: “The browser checks help the user, but every rule runs again in PHP. If I
 turn JavaScript off, the server still refuses the same input.”

@@ -16,7 +16,7 @@ require_guest();
  */
 
 $errors = [];
-$old = [
+$defaults = [
     'id_number' => '',
     'first_name' => '',
     'middle_name' => '',
@@ -38,10 +38,23 @@ $old = [
     'job_position' => '',
     'questions' => ['', '', ''],
     'answers' => ['', '', ''],
+    'password_hash' => '',
 ];
 
+$draft = $_SESSION['register_draft'] ?? [];
+$old = array_merge($defaults, is_array($draft) ? $draft : []);
+$old['questions'] = array_values(array_map('strval', (array) ($old['questions'] ?? ['', '', ''])));
+$old['answers'] = array_values(array_map('strval', (array) ($old['answers'] ?? ['', '', ''])));
+while (count($old['questions']) < 3) { $old['questions'][] = ''; }
+while (count($old['answers']) < 3) { $old['answers'][] = ''; }
+
+$step = max(1, min(5, (int) get_str('step', '1')));
 $age = null;
-$formTime = time();
+$formTime = (int) ($_SESSION['register_started_at'] ?? 0);
+if ($formTime <= 0) {
+    $formTime = time();
+    $_SESSION['register_started_at'] = $formTime;
+}
 
 /** Renders the message area below one field. */
 function field_error(array $errors, string $key): string
@@ -51,290 +64,363 @@ function field_error(array $errors, string $key): string
     return '<p class="' . $class . '" data-error-for="' . e($key) . '" id="' . e($key) . '_error">' . e($message) . '</p>';
 }
 
+/** Fields that belong to each wizard step. */
+function register_step_fields(): array
+{
+    return [
+        1 => ['id_number', 'first_name', 'middle_name', 'family_name', 'name_extension_select', 'name_extension_other', 'birthdate'],
+        2 => ['street', 'barangay', 'city', 'province', 'country', 'zip_code'],
+        3 => ['email', 'contact_number', 'username'],
+        4 => ['questions', 'answers'],
+        5 => ['employee_type', 'date_hired', 'job_position'],
+    ];
+}
+
+/** Saves the current draft without ever storing the plain password. */
+function register_save_draft(array $old): void
+{
+    $draft = $old;
+    unset($draft['password'], $draft['confirm_password'], $draft['captcha'], $draft['privacy_consent'], $draft['website']);
+    $_SESSION['register_draft'] = $draft;
+}
+
+/** Maps a field error to the first wizard step that shows it. */
+function register_error_step(array $errors): int
+{
+    $map = [
+        'id_number' => 1, 'first_name' => 1, 'middle_name' => 1, 'family_name' => 1,
+        'name_extension_select' => 1, 'name_extension_other' => 1, 'birthdate' => 1,
+        'street' => 2, 'barangay' => 2, 'city' => 2, 'province' => 2, 'country' => 2, 'zip_code' => 2,
+        'email' => 3, 'contact_number' => 3, 'username' => 3, 'password' => 3, 'confirm_password' => 3,
+        'questions' => 4, 'answer_0' => 4, 'answer_1' => 4, 'answer_2' => 4,
+        'employee_type' => 5, 'date_hired' => 5, 'job_position' => 5,
+        'privacy_consent' => 5, 'captcha' => 5, 'general' => 5,
+    ];
+    $first = 5;
+    foreach (array_keys($errors) as $key) {
+        if (isset($map[$key])) {
+            $first = min($first, $map[$key]);
+        }
+    }
+    return $first;
+}
+
+/**
+ * Validates one wizard step. When $includePassword is false the password is
+ * not re-validated because only its bcrypt hash was kept in the draft.
+ */
+function register_validate_step(int $step, array $old, string $password, string $confirmPassword, bool $includePassword): array
+{
+    $errors = [];
+
+    if ($step === 1) {
+        $idError = validate_id_number($old['id_number']);
+        if ($idError !== null) { $errors['id_number'] = $idError; }
+        $firstNameError = validate_name($old['first_name'], 'First Name', true);
+        if ($firstNameError !== null) { $errors['first_name'] = $firstNameError; }
+        $middleNameError = validate_name($old['middle_name'], 'Middle Name', false);
+        if ($middleNameError !== null) { $errors['middle_name'] = $middleNameError; }
+        $familyNameError = validate_name($old['family_name'], 'Family Name', true);
+        if ($familyNameError !== null) { $errors['family_name'] = $familyNameError; }
+        $extensionError = validate_name_extension($old['name_extension_select'], $old['name_extension_other']);
+        if ($extensionError !== null) { $errors['name_extension_select'] = $extensionError; }
+        [$birthError, $unusedAge] = validate_birthdate($old['birthdate']);
+        if ($birthError !== null) { $errors['birthdate'] = $birthError; }
+        if (!isset($errors['id_number'])) {
+            $stmt = db()->prepare('SELECT 1 FROM users WHERE id_number = :id LIMIT 1');
+            $stmt->execute([':id' => $old['id_number']]);
+            if ($stmt->fetchColumn() !== false) {
+                $errors['id_number'] = 'This ID Number is already registered.';
+            }
+        }
+    } elseif ($step === 2) {
+        $streetError = validate_street($old['street']);
+        if ($streetError !== null) { $errors['street'] = $streetError; }
+        $barangayError = validate_place($old['barangay'], 'Barangay');
+        if ($barangayError !== null) { $errors['barangay'] = $barangayError; }
+        $cityError = validate_place($old['city'], 'Municipality / City');
+        if ($cityError !== null) { $errors['city'] = $cityError; }
+        $provinceError = validate_place($old['province'], 'Province');
+        if ($provinceError !== null) { $errors['province'] = $provinceError; }
+        $countryError = validate_place($old['country'], 'Country', 2, 60);
+        if ($countryError !== null) { $errors['country'] = $countryError; }
+        $zipError = validate_zip($old['zip_code']);
+        if ($zipError !== null) { $errors['zip_code'] = $zipError; }
+    } elseif ($step === 3) {
+        $emailError = validate_email($old['email']);
+        if ($emailError !== null) { $errors['email'] = $emailError; }
+        $contactError = validate_contact_number($old['contact_number']);
+        if ($contactError !== null) { $errors['contact_number'] = $contactError; }
+        $usernameError = validate_username($old['username']);
+        if ($usernameError !== null) { $errors['username'] = $usernameError; }
+
+        if ($includePassword) {
+            $passwordError = validate_password($password, $old['username'], $old['first_name'], $old['family_name']);
+            if ($passwordError !== null) { $errors['password'] = $passwordError; }
+            if ($confirmPassword === '') {
+                $errors['confirm_password'] = 'Please re-enter your password.';
+            } elseif ($password !== $confirmPassword) {
+                $errors['confirm_password'] = 'Passwords do not match.';
+            }
+        }
+
+        if (!isset($errors['email'])) {
+            $stmt = db()->prepare('SELECT 1 FROM users WHERE email = :email LIMIT 1');
+            $stmt->execute([':email' => $old['email']]);
+            if ($stmt->fetchColumn() !== false) {
+                $errors['email'] = 'This email is already registered.';
+            }
+        }
+        if (!isset($errors['username'])) {
+            $stmt = db()->prepare('SELECT 1 FROM users WHERE username = :username LIMIT 1');
+            $stmt->execute([':username' => $old['username']]);
+            if ($stmt->fetchColumn() !== false) {
+                $errors['username'] = 'This username is already taken.';
+            }
+        }
+    } elseif ($step === 4) {
+        $questionError = validate_question_choice($old['questions']);
+        if ($questionError !== null) { $errors['questions'] = $questionError; }
+        foreach ($old['questions'] as $index => $questionId) {
+            $answerError = validate_answer($old['answers'][$index], 'Answer');
+            if ($answerError !== null) { $errors['answer_' . $index] = $answerError; }
+        }
+    } elseif ($step === 5) {
+        $employeeError = validate_employee_type($old['employee_type']);
+        if ($employeeError !== null) { $errors['employee_type'] = $employeeError; }
+        $hiredError = validate_date_hired($old['date_hired'], $old['birthdate']);
+        if ($hiredError !== null) { $errors['date_hired'] = $hiredError; }
+        $positionError = validate_position($old['job_position']);
+        if ($positionError !== null) { $errors['job_position'] = $positionError; }
+    }
+
+    return $errors;
+}
+
 if (is_post()) {
     csrf_require('registration');
+    $action = post_str('action', 'next');
 
-    $formTime = (int) ($_POST['form_time'] ?? 0);
-    $honeypot = post_str('website');
-    $tooFast = $formTime <= 0 || (time() - $formTime) < 2;
-
-    // Protection 8: a bot fills the hidden field or submits instantly.
-    // The response is deliberately silent: no hint about what was detected.
-    if ($honeypot !== '' || $tooFast) {
-        activity_log('HONEYPOT_TRIGGERED', $honeypot !== '' ? 'Hidden field was filled' : 'Form submitted in under 2 seconds');
-        redirect('register.php');
-    }
-
-    foreach (array_keys($old) as $key) {
-        if (in_array($key, ['questions', 'answers'], true)) {
-            continue;
+    // Keep only the values the user actually submitted on this step.
+    foreach (register_step_fields()[$step] as $key) {
+        if ($key === 'questions') {
+            if (array_key_exists('question', $_POST)) {
+                $old['questions'] = array_values(array_map('strval', (array) ($_POST['question'] ?? ['', '', ''])));
+            }
+        } elseif ($key === 'answers') {
+            if (array_key_exists('answer', $_POST)) {
+                $old['answers'] = array_values(array_map('strval', (array) ($_POST['answer'] ?? ['', '', ''])));
+            }
+        } elseif (array_key_exists($key, $_POST)) {
+            $old[$key] = post_str($key, $key === 'country' ? 'Philippines' : '');
         }
-        $old[$key] = post_str($key, $key === 'country' ? 'Philippines' : '');
     }
-    $old['questions'] = array_values(array_map('strval', (array) ($_POST['question'] ?? ['', '', ''])));
-    $old['answers'] = array_values(array_map('strval', (array) ($_POST['answer'] ?? ['', '', ''])));
     while (count($old['questions']) < 3) { $old['questions'][] = ''; }
     while (count($old['answers']) < 3) { $old['answers'][] = ''; }
-
-    $old['email'] = mb_strtolower($old['email'], 'UTF-8');
+    $old['email'] = mb_strtolower(trim($old['email']), 'UTF-8');
     $old['username'] = trim($old['username']);
-
-    // ---------- core fields ----------
-    $idError = validate_id_number($old['id_number']);
-    if ($idError !== null) { $errors['id_number'] = $idError; }
-
-    $firstNameError = validate_name($old['first_name'], 'First Name', true);
-    if ($firstNameError !== null) { $errors['first_name'] = $firstNameError; }
-
-    $middleNameError = validate_name($old['middle_name'], 'Middle Name', false);
-    if ($middleNameError !== null) { $errors['middle_name'] = $middleNameError; }
-
-    $familyNameError = validate_name($old['family_name'], 'Family Name', true);
-    if ($familyNameError !== null) { $errors['family_name'] = $familyNameError; }
-
-    $extensionError = validate_name_extension($old['name_extension_select'], $old['name_extension_other']);
-    if ($extensionError !== null) { $errors['name_extension_select'] = $extensionError; }
     if ($old['name_extension_select'] !== 'Other') {
         $old['name_extension_other'] = '';
     }
 
-    [$birthError, $age] = validate_birthdate($old['birthdate']);
-    if ($birthError !== null) { $errors['birthdate'] = $birthError; }
-
-    $streetError = validate_street($old['street']);
-    if ($streetError !== null) { $errors['street'] = $streetError; }
-
-    $barangayError = validate_place($old['barangay'], 'Barangay');
-    if ($barangayError !== null) { $errors['barangay'] = $barangayError; }
-
-    $cityError = validate_place($old['city'], 'Municipality / City');
-    if ($cityError !== null) { $errors['city'] = $cityError; }
-
-    $provinceError = validate_place($old['province'], 'Province');
-    if ($provinceError !== null) { $errors['province'] = $provinceError; }
-
-    $countryError = validate_place($old['country'], 'Country', 2, 60);
-    if ($countryError !== null) { $errors['country'] = $countryError; }
-
-    $zipError = validate_zip($old['zip_code']);
-    if ($zipError !== null) { $errors['zip_code'] = $zipError; }
-
-    $emailError = validate_email($old['email']);
-    if ($emailError !== null) { $errors['email'] = $emailError; }
-
-    $usernameError = validate_username($old['username']);
-    if ($usernameError !== null) { $errors['username'] = $usernameError; }
-
-    $password = (string) ($_POST['password'] ?? '');
-    $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
-    $passwordError = validate_password($password, $old['username'], $old['first_name'], $old['family_name']);
-    if ($passwordError !== null) { $errors['password'] = $passwordError; }
-    if ($confirmPassword === '') {
-        $errors['confirm_password'] = 'Please re-enter your password.';
-    } elseif ($password !== $confirmPassword) {
-        $errors['confirm_password'] = 'Passwords do not match.';
+    if ($action === 'back') {
+        register_save_draft($old);
+        redirect('register.php?step=' . max(1, $step - 1));
     }
 
-    // ---------- authentication questions ----------
-    $questionError = validate_question_choice($old['questions']);
-    if ($questionError !== null) {
-        $errors['questions'] = $questionError;
-    }
-    $answerErrors = [];
-    foreach ($old['questions'] as $index => $questionId) {
-        $answerErrors[$index] = validate_answer($old['answers'][$index], 'Answer');
-    }
+    $password = $step === 3 ? (string) ($_POST['password'] ?? '') : '';
+    $confirmPassword = $step === 3 ? (string) ($_POST['confirm_password'] ?? '') : '';
 
-    // ---------- UriosPay system fields ----------
-    $contactError = validate_contact_number($old['contact_number']);
-    if ($contactError !== null) { $errors['contact_number'] = $contactError; }
-
-    $employeeError = validate_employee_type($old['employee_type']);
-    if ($employeeError !== null) { $errors['employee_type'] = $employeeError; }
-
-    $hiredError = validate_date_hired($old['date_hired'], $old['birthdate']);
-    if ($hiredError !== null) { $errors['date_hired'] = $hiredError; }
-
-    $positionError = validate_position($old['job_position']);
-    if ($positionError !== null) { $errors['job_position'] = $positionError; }
-
-    // ---------- privacy consent ----------
-    if (post_str('privacy_consent') !== '1') {
-        $errors['privacy_consent'] = 'You must agree to the Privacy Notice to register.';
-    }
-
-    // ---------- CAPTCHA (server verified) ----------
-    if (!captcha_check(post_str('captcha'), 'registration')) {
-        $errors['captcha'] = 'CAPTCHA verification failed. Please try the new code.';
-    }
-
-    // ---------- uniqueness (only after the format checks pass) ----------
-    if (!isset($errors['id_number'])) {
-        $stmt = db()->prepare('SELECT 1 FROM users WHERE id_number = :id LIMIT 1');
-        $stmt->execute([':id' => $old['id_number']]);
-        if ($stmt->fetchColumn() !== false) {
-            $errors['id_number'] = 'This ID Number is already registered.';
-        }
-    }
-    if (!isset($errors['email'])) {
-        $stmt = db()->prepare('SELECT 1 FROM users WHERE email = :email LIMIT 1');
-        $stmt->execute([':email' => $old['email']]);
-        if ($stmt->fetchColumn() !== false) {
-            $errors['email'] = 'This email is already registered.';
-        }
-    }
-    if (!isset($errors['username'])) {
-        $stmt = db()->prepare('SELECT 1 FROM users WHERE username = :username LIMIT 1');
-        $stmt->execute([':username' => $old['username']]);
-        if ($stmt->fetchColumn() !== false) {
-            $errors['username'] = 'This username is already taken.';
-        }
-    }
-
-    // Answer errors are shown under each answer input.
-    foreach ($answerErrors as $index => $answerError) {
-        if ($answerError !== null) {
-            $errors['answer_' . $index] = $answerError;
-        }
-    }
-
-    if ($errors === []) {
-        $finalExtension = null;
-        if ($old['name_extension_select'] === 'Jr.' || $old['name_extension_select'] === 'Sr.') {
-            $finalExtension = $old['name_extension_select'];
-        } elseif ($old['name_extension_select'] === 'Other') {
-            $finalExtension = trim($old['name_extension_other']);
-        }
-
-        $role = $old['employee_type'] === 'non_teaching' ? 'staff' : 'teacher';
-
-        try {
-            $pdo = db();
-            $pdo->beginTransaction();
-
-            $insert = $pdo->prepare(
-                "INSERT INTO users
-                    (id_number, first_name, middle_name, family_name, name_extension, birthdate,
-                     street, barangay, city, province, country, zip_code,
-                     email, username, password_hash, role, status,
-                     privacy_consent_at, contact_number, employee_type, date_hired, job_position,
-                     monthly_salary_encrypted, created_at)
-                 VALUES
-                    (:id_number, :first_name, :middle_name, :family_name, :name_extension, :birthdate,
-                     :street, :barangay, :city, :province, :country, :zip_code,
-                     :email, :username, :password_hash, :role, 'pending',
-                     NOW(), :contact_number, :employee_type, :date_hired, :job_position,
-                     :salary_encrypted, NOW())"
-            );
-            $insert->execute([
-                ':id_number' => $old['id_number'],
-                ':first_name' => $old['first_name'],
-                ':middle_name' => $old['middle_name'] !== '' ? $old['middle_name'] : null,
-                ':family_name' => $old['family_name'],
-                ':name_extension' => $finalExtension,
-                ':birthdate' => $old['birthdate'],
-                ':street' => $old['street'],
-                ':barangay' => $old['barangay'],
-                ':city' => $old['city'],
-                ':province' => $old['province'],
-                ':country' => $old['country'],
-                ':zip_code' => $old['zip_code'],
-                ':email' => $old['email'],
-                ':username' => $old['username'],
-                ':password_hash' => hash_password($password),
-                ':role' => $role,
-                ':contact_number' => $old['contact_number'],
-                ':employee_type' => $old['employee_type'],
-                ':date_hired' => $old['date_hired'],
-                ':job_position' => $old['job_position'],
-                ':salary_encrypted' => encrypt_sensitive('0.00'),
-            ]);
-
-            $answerInsert = $pdo->prepare(
-                'INSERT INTO security_answers (id_number, question_id, answer_hash, created_at)
-                 VALUES (:id, :question, :hash, NOW())'
-            );
-            foreach ($old['questions'] as $index => $questionId) {
-                $answerInsert->execute([
-                    ':id' => $old['id_number'],
-                    ':question' => (int) $questionId,
-                    ':hash' => hash_answer($old['answers'][$index]),
-                ]);
-            }
-
-            $history = $pdo->prepare(
-                'INSERT INTO password_history (id_number, password_hash, created_at)
-                 VALUES (:id, :hash, NOW())'
-            );
-            $history->execute([
-                ':id' => $old['id_number'],
-                ':hash' => hash_password($password),
-            ]);
-
-            $pdo->commit();
-        } catch (PDOException $e) {
-            if (isset($pdo) && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            private_log('Registration insert failed: ' . $e->getMessage());
-            if ((string) $e->getCode() === '23000') {
-                // Find out which unique value clashed and show that field's message.
-                $check = db()->prepare('SELECT id_number, email, username FROM users WHERE id_number = :id OR email = :email OR username = :username LIMIT 1');
-                $check->execute([':id' => $old['id_number'], ':email' => $old['email'], ':username' => $old['username']]);
-                $clash = $check->fetch();
-                if ($clash) {
-                    if ($clash['id_number'] === $old['id_number']) { $errors['id_number'] = 'This ID Number is already registered.'; }
-                    if ($clash['email'] === $old['email']) { $errors['email'] = 'This email is already registered.'; }
-                    if ($clash['username'] === $old['username']) { $errors['username'] = 'This username is already taken.'; }
-                } else {
-                    $errors['general'] = 'This account could not be saved because one of the details is already in use.';
-                }
-            } else {
-                $errors['general'] = 'We could not save your registration right now. Please try again.';
-            }
-        } catch (Throwable $e) {
-            if (isset($pdo) && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            private_log('Registration failed: ' . $e->getMessage());
-            $errors['general'] = 'We could not save your registration right now. Please try again.';
+    if ($action === 'next') {
+        $errors = register_validate_step($step, $old, $password, $confirmPassword, $step === 3);
+        if ($old['birthdate'] !== '') {
+            [$birthError, $birthAge] = validate_birthdate($old['birthdate']);
+            if ($birthError === null) { $age = $birthAge; }
         }
 
         if ($errors === []) {
-            activity_log('REGISTERED', 'Account created and awaiting e-mail verification', $old['username'], $old['id_number']);
-
-            $userRow = [
-                'id_number' => $old['id_number'],
-                'first_name' => $old['first_name'],
-                'email' => $old['email'],
-                'username' => $old['username'],
-            ];
-
-            $issued = otp_issue($old['id_number'], 'register');
-            if (!$issued['ok']) {
-                flash('warning', $issued['error'] ?? 'The verification code could not be created.');
-                $_SESSION['pending_otp'] = ['id' => $old['id_number'], 'purpose' => 'register', 'email' => $old['email'], 'created' => time()];
-                redirect('verify_otp.php');
+            if ($step === 3) {
+                $old['password_hash'] = hash_password($password);
             }
-
-            $sent = send_otp_email($userRow, 'register', (string) $issued['code'], (string) $issued['expires_at']);
-            if ($sent) {
-                activity_log('OTP_SENT', 'Registration OTP e-mailed', $old['username'], $old['id_number']);
-                flash('success', 'Account created. Enter the 6-digit code sent to ' . mask_email($old['email']) . '.');
-            } else {
-                activity_log('OTP_SEND_FAILED', 'Registration OTP could not be delivered', $old['username'], $old['id_number']);
-                flash('warning', 'Your account was created, but the e-mail could not be sent right now. Use “Resend code” in a moment.');
-            }
-
-            $_SESSION['pending_otp'] = [
-                'id' => $old['id_number'],
-                'purpose' => 'register',
-                'email' => $old['email'],
-                'created' => time(),
-            ];
-            redirect('verify_otp.php');
+            register_save_draft($old);
+            redirect('register.php?step=' . min(5, $step + 1));
         }
     }
+
+    if ($action === 'submit') {
+        $errors = [];
+        foreach ([1, 2, 4, 5] as $validateStep) {
+            $errors += register_validate_step($validateStep, $old, '', '', false);
+        }
+        $errors += register_validate_step(3, $old, '', '', false);
+
+        if (post_str('privacy_consent') !== '1') {
+            $errors['privacy_consent'] = 'You must agree to the Privacy Notice to register.';
+        }
+        if (!captcha_check(post_str('captcha'), 'registration')) {
+            $errors['captcha'] = 'CAPTCHA verification failed. Please try the new code.';
+        }
+
+        $honeypot = post_str('website');
+        $tooFast = $formTime <= 0 || (time() - $formTime) < 2;
+        if ($honeypot !== '' || $tooFast) {
+            activity_log('HONEYPOT_TRIGGERED', $honeypot !== '' ? 'Hidden field was filled' : 'Form submitted in under 2 seconds');
+            unset($_SESSION['register_draft'], $_SESSION['register_started_at']);
+            redirect('register.php?step=1');
+        }
+
+        if ($old['password_hash'] === '') {
+            $errors['password'] = 'Please re-enter your password.';
+        }
+
+        if ($errors !== []) {
+            $step = register_error_step($errors);
+        } else {
+            $finalExtension = null;
+            if ($old['name_extension_select'] === 'Jr.' || $old['name_extension_select'] === 'Sr.') {
+                $finalExtension = $old['name_extension_select'];
+            } elseif ($old['name_extension_select'] === 'Other') {
+                $finalExtension = trim($old['name_extension_other']);
+            }
+
+            $role = $old['employee_type'] === 'non_teaching' ? 'staff' : 'teacher';
+            $passwordHash = (string) $old['password_hash'];
+
+            try {
+                $pdo = db();
+                $pdo->beginTransaction();
+
+                $insert = $pdo->prepare(
+                    "INSERT INTO users
+                        (id_number, first_name, middle_name, family_name, name_extension, birthdate,
+                         street, barangay, city, province, country, zip_code,
+                         email, username, password_hash, role, status,
+                         privacy_consent_at, contact_number, employee_type, date_hired, job_position,
+                         monthly_salary_encrypted, created_at)
+                     VALUES
+                        (:id_number, :first_name, :middle_name, :family_name, :name_extension, :birthdate,
+                         :street, :barangay, :city, :province, :country, :zip_code,
+                         :email, :username, :password_hash, :role, 'pending',
+                         NOW(), :contact_number, :employee_type, :date_hired, :job_position,
+                         :salary_encrypted, NOW())"
+                );
+                $insert->execute([
+                    ':id_number' => $old['id_number'],
+                    ':first_name' => $old['first_name'],
+                    ':middle_name' => $old['middle_name'] !== '' ? $old['middle_name'] : null,
+                    ':family_name' => $old['family_name'],
+                    ':name_extension' => $finalExtension,
+                    ':birthdate' => $old['birthdate'],
+                    ':street' => $old['street'],
+                    ':barangay' => $old['barangay'],
+                    ':city' => $old['city'],
+                    ':province' => $old['province'],
+                    ':country' => $old['country'],
+                    ':zip_code' => $old['zip_code'],
+                    ':email' => $old['email'],
+                    ':username' => $old['username'],
+                    ':password_hash' => $passwordHash,
+                    ':role' => $role,
+                    ':contact_number' => $old['contact_number'],
+                    ':employee_type' => $old['employee_type'],
+                    ':date_hired' => $old['date_hired'],
+                    ':job_position' => $old['job_position'],
+                    ':salary_encrypted' => encrypt_sensitive('0.00'),
+                ]);
+
+                $answerInsert = $pdo->prepare(
+                    'INSERT INTO security_answers (id_number, question_id, answer_hash, created_at)
+                     VALUES (:id, :question, :hash, NOW())'
+                );
+                foreach ($old['questions'] as $index => $questionId) {
+                    $answerInsert->execute([
+                        ':id' => $old['id_number'],
+                        ':question' => (int) $questionId,
+                        ':hash' => hash_answer($old['answers'][$index]),
+                    ]);
+                }
+
+                $history = $pdo->prepare(
+                    'INSERT INTO password_history (id_number, password_hash, created_at)
+                     VALUES (:id, :hash, NOW())'
+                );
+                $history->execute([
+                    ':id' => $old['id_number'],
+                    ':hash' => $passwordHash,
+                ]);
+
+                $pdo->commit();
+            } catch (PDOException $e) {
+                if (isset($pdo) && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                private_log('Registration insert failed: ' . $e->getMessage());
+                if ((string) $e->getCode() === '23000') {
+                    $check = db()->prepare('SELECT id_number, email, username FROM users WHERE id_number = :id OR email = :email OR username = :username LIMIT 1');
+                    $check->execute([':id' => $old['id_number'], ':email' => $old['email'], ':username' => $old['username']]);
+                    $clash = $check->fetch();
+                    if ($clash) {
+                        if ($clash['id_number'] === $old['id_number']) { $errors['id_number'] = 'This ID Number is already registered.'; }
+                        if ($clash['email'] === $old['email']) { $errors['email'] = 'This email is already registered.'; }
+                        if ($clash['username'] === $old['username']) { $errors['username'] = 'This username is already taken.'; }
+                    } else {
+                        $errors['general'] = 'This account could not be saved because one of the details is already in use.';
+                    }
+                } else {
+                    $errors['general'] = 'We could not save your registration right now. Please try again.';
+                }
+            } catch (Throwable $e) {
+                if (isset($pdo) && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                private_log('Registration failed: ' . $e->getMessage());
+                $errors['general'] = 'We could not save your registration right now. Please try again.';
+            }
+
+            if ($errors === []) {
+                unset($_SESSION['register_draft'], $_SESSION['register_started_at']);
+                activity_log('REGISTERED', 'Account created and awaiting e-mail verification', $old['username'], $old['id_number']);
+
+                $userRow = [
+                    'id_number' => $old['id_number'],
+                    'first_name' => $old['first_name'],
+                    'email' => $old['email'],
+                    'username' => $old['username'],
+                ];
+
+                $issued = otp_issue($old['id_number'], 'register');
+                if (!$issued['ok']) {
+                    flash('warning', $issued['error'] ?? 'The verification code could not be created.');
+                    $_SESSION['pending_otp'] = ['id' => $old['id_number'], 'purpose' => 'register', 'email' => $old['email'], 'created' => time()];
+                    redirect('verify_otp.php');
+                }
+
+                $sent = send_otp_email($userRow, 'register', (string) $issued['code'], (string) $issued['expires_at']);
+                if ($sent) {
+                    activity_log('OTP_SENT', 'Registration OTP e-mailed', $old['username'], $old['id_number']);
+                    flash('success', 'Account created. Enter the 6-digit code sent to ' . mask_email($old['email']) . '.');
+                } else {
+                    activity_log('OTP_SEND_FAILED', 'Registration OTP could not be delivered', $old['username'], $old['id_number']);
+                    flash('warning', 'Your account was created, but the e-mail could not be sent right now. Use “Resend code” in a moment.');
+                }
+
+                $_SESSION['pending_otp'] = [
+                    'id' => $old['id_number'],
+                    'purpose' => 'register',
+                    'email' => $old['email'],
+                    'created' => time(),
+                ];
+                redirect('verify_otp.php');
+            } else {
+                $step = register_error_step($errors);
+            }
+        }
+    }
+}
+
+if ($age === null && $old['birthdate'] !== '') {
+    [$birthError, $birthAge] = validate_birthdate($old['birthdate']);
+    if ($birthError === null) { $age = $birthAge; }
 }
 
 layout_start('Register', ['layout' => 'public', 'active' => 'register']);
@@ -356,7 +442,19 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
             <div class="alert alert--error" role="alert"><?= icon_svg('alert', 'icon alert__icon') ?><p><?= e($errors['general']) ?></p></div>
         <?php endif; ?>
 
-        <form method="post" action="<?= e(url('register.php')) ?>" data-allow-resubmit>
+        <?php
+        $stepNames = [1 => 'Personal', 2 => 'Address', 3 => 'Account', 4 => 'Questions', 5 => 'Employment'];
+        ?>
+        <ol class="wizard-steps" aria-label="Registration steps">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+                <li class="wizard-step<?= $i === $step ? ' is-active' : ($i < $step ? ' is-done' : '') ?>"<?= $i === $step ? ' aria-current="step"' : '' ?>>
+                    <span class="wizard-step__num"><?= $i ?></span>
+                    <span class="wizard-step__label"><?= e($stepNames[$i]) ?></span>
+                </li>
+            <?php endfor; ?>
+        </ol>
+
+        <form method="post" action="<?= e(url('register.php?step=' . $step)) ?>" data-allow-resubmit>
             <?= csrf_field() ?>
             <input type="hidden" name="form_time" value="<?= e((string) $formTime) ?>">
             <div class="honeypot" aria-hidden="true">
@@ -364,7 +462,8 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" value="">
             </div>
 
-            <div class="form-section">
+            <?php if ($step === 1): ?>
+<div class="form-section">
                 <div class="form-section__head">
                     <?= icon_svg('user') ?><h2>Personal information</h2><p>Exactly as it appears in school records</p>
                 </div>
@@ -426,7 +525,9 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 </div>
             </div>
 
-            <div class="form-section">
+            <?php endif; ?>
+<?php if ($step === 2): ?>
+<div class="form-section">
                 <div class="form-section__head">
                     <?= icon_svg('home') ?><h2>Complete address</h2>
                 </div>
@@ -470,7 +571,9 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 </div>
             </div>
 
-            <div class="form-section">
+            <?php endif; ?>
+<?php if ($step === 3): ?>
+<div class="form-section">
                 <div class="form-section__head">
                     <?= icon_svg('mail') ?><h2>Account details</h2>
                 </div>
@@ -525,7 +628,9 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 </div>
             </div>
 
-            <div class="form-section">
+            <?php endif; ?>
+<?php if ($step === 4): ?>
+<div class="form-section">
                 <div class="form-section__head">
                     <?= icon_svg('shield') ?><h2>Account questions</h2><p>Choose three different questions</p>
                 </div>
@@ -565,7 +670,9 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 </div>
             </div>
 
-            <div class="form-section">
+            <?php endif; ?>
+<?php if ($step === 5): ?>
+<div class="form-section">
                 <div class="form-section__head">
                     <?= icon_svg('bank') ?><h2>Employment information</h2><p>UriosPay system fields</p>
                 </div>
@@ -626,9 +733,19 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                 </div>
             </div>
 
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Create account <?= icon_svg('arrow') ?></button>
-                <span class="form-actions__note">Already registered? <a href="<?= e(url('login.php')) ?>">Log in here</a>.</span>
+            <?php endif; ?>
+
+            <div class="form-actions wizard-actions">
+                <?php if ($step > 1): ?>
+                    <button type="submit" name="action" value="back" class="btn btn-outline" formnovalidate>Back</button>
+                <?php endif; ?>
+                <?php if ($step < 5): ?>
+                    <button type="submit" name="action" value="next" class="btn btn-primary">Next <?= icon_svg('arrow') ?></button>
+                <?php else: ?>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary">Create account <?= icon_svg('arrow') ?></button>
+                <?php endif; ?>
+                <span class="form-actions__note">Step <?= $step ?> of 5 · Already registered?
+                    <a href="<?= e(url('login.php')) ?>">Log in here</a>.</span>
             </div>
         </form>
     </div>
