@@ -169,12 +169,14 @@ rolling 15-minute window (four rows maximum). The cooldown is 60 seconds from
 the newest row. A new code cancels every previous active code for that purpose.
 The counts come from the database, so clearing the browser does not reset them.
 
-## 16. Idle timeout: 15 minutes by default, 10-second demo option
+## 16. Idle timeout: 15 seconds for users, 15 minutes for administrators
 
-The default is a server-enforced 15-minute inactivity timeout with a one-minute
-warning, matching the updated handout setting. A 10-second mode remains available
-for a quick classroom demonstration. The setting is `app.idle_mode` in the
-private config: `15_minutes` or `10_seconds`. The server updates `last_activity`
+Normal teacher/staff accounts use a server-enforced **15-second** inactivity
+timeout. Administrator accounts use **15 minutes** so an administrator is not
+signed out while reviewing payroll or monitoring records. The timeout is stored
+per user in `users.session_timeout_seconds`; `NULL` means the 15-second default,
+and an administrator can set 15 seconds, 1 minute, 5 minutes, 15 minutes, or
+“No automatic timeout” from the Accounts page. The server updates `last_activity`
 on real page requests and on activity pings. Automatic dashboard refreshes are
 deliberately excluded (`URIOSPAY_NO_ACTIVITY_TOUCH`) so a background tab cannot
 keep a session alive. Cross-tab activity is shared through `localStorage`, but

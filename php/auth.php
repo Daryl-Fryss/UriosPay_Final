@@ -40,7 +40,7 @@ function start_secure_session(): void
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
-    ini_set('session.gc_maxlifetime', (string) (IDLE_TIMEOUT_SECONDS_ALT + 300));
+    ini_set('session.gc_maxlifetime', '86400');
 
     session_start();
 
@@ -112,11 +112,23 @@ function enforce_idle_timeout(bool $touch = true): void
         return;
     }
 
+    $user = function_exists('current_user') ? current_user() : null;
+    $timeout = idle_timeout_seconds($user);
+
+    // A timeout of 0 means this account is exempt (used only when an
+    // administrator deliberately sets "No automatic timeout").
+    if ($timeout <= 0) {
+        if ($touch) {
+            $_SESSION['last_activity'] = time();
+        }
+        return;
+    }
+
     $last = (int) ($_SESSION['last_activity'] ?? 0);
-    $timeout = idle_timeout_seconds();
 
     if ($last > 0 && (time() - $last) > $timeout) {
         $userId = (string) ($_SESSION['auth_id'] ?? '');
+        $message = idle_expired_message($user);
         activity_log('SESSION_EXPIRED', 'Idle timeout of ' . $timeout . ' seconds reached', null, $userId);
         destroy_session_data();
 
@@ -124,12 +136,12 @@ function enforce_idle_timeout(bool $touch = true): void
             json_response([
                 'ok' => false,
                 'expired' => true,
-                'message' => idle_expired_message(),
-                'redirect' => url('login.php?expired=1'),
+                'message' => $message,
+                'redirect' => url('login.php?expired=1&idle=' . $timeout),
             ], 401);
         }
 
-        redirect('login.php?expired=1');
+        redirect('login.php?expired=1&idle=' . $timeout);
     }
 
     if ($touch) {
@@ -144,7 +156,7 @@ function session_seconds_remaining(): int
         return 0;
     }
     $last = (int) ($_SESSION['last_activity'] ?? time());
-    return max(0, idle_timeout_seconds() - (time() - $last));
+    return max(0, idle_timeout_seconds(current_user()) - (time() - $last));
 }
 
 /** Clears the session data and the cookie without redirecting. */

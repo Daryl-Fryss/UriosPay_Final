@@ -25,9 +25,10 @@ The updated authoritative values below are the ones implemented.
 | IP block threshold | 10 failed password attempts | Server + database |
 | IP failure window | 10 minutes | Server + database |
 | IP block duration | 10 minutes | Server + database |
-| Default idle session timeout | **15 minutes** | Server + JavaScript countdown |
-| Optional short demo timeout | **10 seconds** | Server + JavaScript countdown |
-| Warning before the 15-minute timeout | 60 seconds | JavaScript + server value |
+| Normal user idle session timeout | **15 seconds** | Server + JavaScript countdown |
+| Administrator idle session timeout | **15 minutes** | Server + JavaScript countdown |
+| Admin override for a user | 15 s / 1 min / 5 min / 15 min / no timeout | Accounts page |
+| Warning before a timeout longer than 60 s | 60 seconds | JavaScript + server value |
 | Minimum age | 18 years | Registration |
 | Password history | newest 3 hashes | Change Password |
 | Authentication questions | user chooses **3 different** from the 8-question bank | Registration, Forgot Password |
@@ -50,21 +51,18 @@ The updated authoritative values below are the ones implemented.
 > different questions from the same bank. Both conflicts are recorded in
 > `docs/design-decisions.md`.
 
-## 2. Switching the idle timeout
+## 2. Changing a user’s idle timeout
 
-Edit **only** `C:\xampp\uriospay_private\config.php`:
+The timeout is now **per user**, not a global config switch.
 
-```php
-'app' => [
-    // ...
-    'idle_mode' => '15_minutes',  // handout setting (default)
-    // 'idle_mode' => '10_seconds', // optional short classroom demo
-],
-```
+- Normal teacher/staff accounts: **15 seconds** by default.
+- Administrator accounts: **15 minutes**, so an administrator is not signed out
+  while reviewing payroll or monitoring records.
+- An administrator can change a teacher/staff timeout on **Accounts**:
+  15 seconds, 1 minute, 5 minutes, 15 minutes, or “No automatic timeout”.
+- The change is recorded in the activity log and the user is notified.
 
-No code change is needed. The server, the countdown and the warning message all
-read this value. The default shows the exact 15-minute message after a one-minute
-warning; the optional 10-second mode is useful for a quick classroom demonstration.
+The old `app.idle_mode` value in the private config is no longer used.
 
 ## 3. Password strength (design decision)
 

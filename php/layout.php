@@ -156,8 +156,9 @@ function layout_start(string $title, array $options = []): void
     echo '<link rel="stylesheet" href="' . e(asset('css/style.css')) . '">';
     echo '</head><body class="' . e($bodyClass) . '" data-page="' . e($active) . '"';
     if ($user) {
-        echo ' data-auth="1" data-idle-seconds="' . idle_timeout_seconds() . '"';
-        echo ' data-idle-mode="' . e(idle_mode()) . '" data-idle-warning="' . IDLE_WARNING_SECONDS . '"';
+        $idleSeconds = idle_timeout_seconds($user);
+        echo ' data-auth="1" data-idle-seconds="' . $idleSeconds . '"';
+        echo ' data-idle-mode="' . ($idleSeconds > 0 ? 'per_user' : 'none') . '" data-idle-warning="' . IDLE_WARNING_SECONDS . '"';
         echo ' data-ping-url="' . e(url('api/activity_ping.php')) . '"';
         echo ' data-csrf="' . e(csrf_token()) . '"';
         echo ' data-login-url="' . e(url('login.php')) . '"';
@@ -282,18 +283,23 @@ function layout_end(): void
     }
 
     if ($user) {
-        echo '<div class="modal" id="sessionWarningModal" role="dialog" aria-modal="true" aria-labelledby="sessionWarningTitle" hidden>';
-        echo '<div class="modal__card">';
-        echo '<div class="modal__icon">' . icon_svg('clock') . '</div>';
-        echo '<h2 id="sessionWarningTitle">Your session is about to expire</h2>';
-        echo '<p>You will be logged out in <span class="modal__timer" data-session-warning-timer>1:00</span>. Choose “Stay signed in” to continue working.</p>';
-        echo '<div class="modal__actions">';
-        echo '<button type="button" class="btn btn-primary" data-session-continue>Stay signed in</button>';
-        echo '<form method="post" action="' . e(url('logout.php')) . '">' . csrf_field() . '<button type="submit" class="btn btn-outline">Log out now</button></form>';
-        echo '</div></div></div>';
+        $idleSeconds = idle_timeout_seconds($user);
+        if ($idleSeconds > 0) {
+            echo '<div class="modal" id="sessionWarningModal" role="dialog" aria-modal="true" aria-labelledby="sessionWarningTitle" hidden>';
+            echo '<div class="modal__card">';
+            echo '<div class="modal__icon">' . icon_svg('clock') . '</div>';
+            echo '<h2 id="sessionWarningTitle">Your session is about to expire</h2>';
+            echo '<p>You will be logged out in <span class="modal__timer" data-session-warning-timer>1:00</span>. Choose “Stay signed in” to continue working.</p>';
+            echo '<div class="modal__actions">';
+            echo '<button type="button" class="btn btn-primary" data-session-continue>Stay signed in</button>';
+            echo '<form method="post" action="' . e(url('logout.php')) . '">' . csrf_field() . '<button type="submit" class="btn btn-outline">Log out now</button></form>';
+            echo '</div></div></div>';
+        }
         echo '<script src="' . e(asset('js/app.js')) . '"></script>';
         echo '<script src="' . e(asset('js/validation.js')) . '"></script>';
-        echo '<script src="' . e(asset('js/session-timer.js')) . '"></script>';
+        if ($idleSeconds > 0) {
+            echo '<script src="' . e(asset('js/session-timer.js')) . '"></script>';
+        }
     } else {
         echo '<script src="' . e(asset('js/app.js')) . '"></script>';
         echo '<script src="' . e(asset('js/validation.js')) . '"></script>';

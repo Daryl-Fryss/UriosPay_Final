@@ -1,7 +1,8 @@
 /* =====================================================================
    UriosPay - idle session timer
    The server enforces the timeout on every request. This script adds the
-   visible countdown, the 15-minute warning dialog and activity pings.
+   visible countdown, the warning dialog and activity pings.
+   Normal users default to 15 seconds; administrators use 15 minutes.
    Activity in any tab is shared through localStorage, but the timer is
    never reset by a background interval: only real user actions count.
    ===================================================================== */
@@ -13,13 +14,16 @@
     return;
   }
 
-  var idleSeconds = parseInt(body.getAttribute('data-idle-seconds') || '900', 10);
-  var mode = body.getAttribute('data-idle-mode') || '15_minutes';
+  var idleSeconds = parseInt(body.getAttribute('data-idle-seconds') || '15', 10);
   var warningSeconds = parseInt(body.getAttribute('data-idle-warning') || '60', 10);
   var pingUrl = body.getAttribute('data-ping-url') || '';
   var loginUrl = body.getAttribute('data-login-url') || 'login.php';
   var csrf = body.getAttribute('data-csrf') || '';
   var storageKey = 'uriospay:lastActivity';
+
+  if (!idleSeconds || idleSeconds <= 0) {
+    return;
+  }
 
   var lastActivity = Date.now();
   var lastStored = 0;
@@ -41,7 +45,7 @@
     }
     redirected = true;
     try { localStorage.removeItem(storageKey); } catch (error) { /* storage may be disabled */ }
-    window.location.replace(loginUrl + '?expired=1');
+    window.location.replace(loginUrl + '?expired=1&idle=' + idleSeconds);
   }
 
   function remainingSeconds() {
@@ -71,7 +75,7 @@
       modalTimer.textContent = format(remaining);
     }
 
-    if (mode === '15_minutes' && remaining <= warningSeconds && remaining > 0) {
+    if (idleSeconds > warningSeconds && remaining <= warningSeconds && remaining > 0) {
       if (!warningShown && modal) {
         warningShown = true;
         modal.hidden = false;

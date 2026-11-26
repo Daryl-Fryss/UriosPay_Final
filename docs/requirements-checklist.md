@@ -98,9 +98,10 @@ No Student Seed Table is included.
 - [x] Successful log-in resets the counter
 - [x] Every protected page checks the session first
 - [x] Back button does not show protected content after logout
-- [x] Default 15-minute idle timeout with exact message
-- [x] Optional 10-second demo timeout supported by configuration
-- [ ] Owner demonstrates the 15-minute warning mode
+- [x] Normal users: 15-second idle timeout with exact message
+- [x] Administrators: 15-minute idle timeout; 15-second rule does not apply
+- [x] Administrator can change a teacher/staff session timeout from Accounts
+- [ ] Owner demonstrates the idle timeout and the admin override
 - [ ] Owner captures the lockout countdown screenshots
 
 ## 7. Security alert e-mails (Sec. 9) [F7]

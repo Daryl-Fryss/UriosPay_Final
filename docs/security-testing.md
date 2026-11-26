@@ -98,8 +98,9 @@ Status values:
 | 60 | Protected folders | Browser requests | 403/404 for `php/`, `scripts/`, `database/`, `config.sample.php` | PASS |
 | 61 | Logout | POST logout then open dashboard | 302 to log-in; session destroyed | PASS |
 | 62 | Back after logout | Same session cookie | Dashboard redirects; no content | PASS |
-| 63 | Optional 10-second demo idle | Switch to `10_seconds`, wait >10 s then request | Session destroyed; exact required message | PASS (demo mode) |
-| 63a | 15-minute default idle | Session `last_activity` 901 s old | Session destroyed; 15-minute message | PASS (server timestamp test) |
+| 63 | Normal user 15-second idle | Teacher `last_activity` 16 s old | Session destroyed; 15-second message | PASS |
+| 63a | Administrator 15-minute idle | Admin `last_activity` 16 s old | Admin session still active | PASS |
+| 63b | Admin override | Set teacher timeout to 300 s; 16 s-old session | Session still active; page shows 300 s | PASS |
 | 64 | Background refresh does not extend session | Admin JSON refresh | `URIOSPAY_NO_ACTIVITY_TOUCH` path; session still expires | PASS (code + 401 after expiry) |
 | 65 | Monitor patterns | Isolated database with 4 planted patterns | 4 flags written; second run 0 new | PASS |
 | 66 | Monitor browser access | GET `scripts/monitor.php` | 404 | PASS |
@@ -116,7 +117,8 @@ These are not marked PASS.
 | Reset OTP end-to-end | Same | Screenshot of reset code and successful change |
 | Lockout alert e-mail content | Needs inbox | Screenshot showing count, time, IP, browser |
 | Password-changed e-mail | Needs inbox | Screenshot |
-| 15-minute idle mode (default) | Server timestamp test | Screenshot of warning at 1 minute and logout at 15 |
+| Idle timeout demonstration | Teacher 15 s; admin 15 min | Screenshot of teacher expiry and admin still active |
+| Admin session-timeout override | Accounts page | Screenshot of the select and the updated user label |
 | Chrome Back button after expiry | Browser behaviour | Screen recording/screenshot |
 | Responsive layout | Chrome device toolbar | Screenshots at desktop/tablet/mobile |
 | Browser console | Chrome DevTools | Confirm zero JS errors on each page |
@@ -142,7 +144,7 @@ These are not marked PASS.
 - The monitor test used an isolated copy of the schema and was dropped
   afterwards. The production `security_flags` table is not pre-filled with fake
   incidents.
-- The optional 10-second timeout makes multi-page automated checks difficult; the tests
+- The 15-second timeout for normal users makes multi-page automated checks difficult; the tests
   above create a fresh session and perform requests in one command.
 - After the automated tests, the development database was reset to a clean
   schema (16 tables, 8 questions) and the project owner then registered an
@@ -179,10 +181,10 @@ journal and the screenshot guide. Never run these tests against real user data.
 | Delete CSRF/CAPTCHA and submit — accepted? | No |
 | Wrong username vs wrong password messages identical? | Yes |
 | Change password to current — accepted? | No |
-| Idle past timeout — still logged in? | No |
+| Idle past timeout - still logged in? | No for teacher/staff; administrators use 15 min |
 | Normal user opens admin URL? | No — 403 |
 | Logged out, JSON endpoint returns data? | No — 401 |
 | `scripts/monitor.php` in browser runs? | No — 404 |
 | Any button/code edits or deletes a log row? | No |
 | Git history contains passwords/keys? | **Needs rotation/purge — see §7** |
-| Countdown matches configured seconds? | Yes — lockout 15/30/60; idle 15 min (10 s demo) |
+| Countdown matches configured seconds? | Yes - lockout 15/30/60; idle 15 s normal / 15 min admin |

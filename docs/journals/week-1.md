@@ -16,7 +16,7 @@ inbox tests and Git commits are still pending and are not marked complete.
   still the older draft values.
 - Replaced the draft settings with the authoritative table: username 6–20,
   password minimum 8, names 50, forgot-link after 2, lockouts 15/30/60 s,
-  OTP 5 minutes, idle 15 minutes (10-second demo option), IP threshold
+  OTP 5 minutes, idle 15 seconds for users / 15 minutes for admins, IP threshold
   10 in 10 minutes.
 - Designed and imported the complete 16-table schema with foreign keys, unique
   keys, CHECK constraints, indexes and append-only triggers.
@@ -56,7 +56,7 @@ inbox tests and Git commits are still pending and are not marked complete.
   drift.
 - Least privilege and database triggers are complementary controls.
 - A committed secret is compromised forever until rotated and purged.
-- A 10-second idle timeout is a strong control for a demonstration but makes
+- A 15-second idle timeout is a strong control for a demonstration but makes
   testing require fresh sessions.
 
 ## Commits this week (count)

@@ -48,7 +48,8 @@ foreach ($expected as $key => $value) {
 }
 
 echo str_repeat('-', 52) . PHP_EOL;
-printf("%-30s %s\n", 'Active idle timeout', idle_timeout_label() . ' (' . idle_mode() . ')');
+printf("%-30s %s\n", 'Normal user idle timeout', idle_duration_label(NORMAL_IDLE_TIMEOUT_SECONDS));
+printf("%-30s %s\n", 'Administrator idle timeout', idle_duration_label(ADMIN_IDLE_TIMEOUT_SECONDS));
 printf("%-30s %s\n", 'OTP length / max wrong', OTP_LENGTH . ' digits / ' . OTP_MAX_WRONG_ENTRIES);
 printf("%-30s %s\n", 'Resend cooldown / limit', OTP_RESEND_COOLDOWN_SEC . 's / ' . OTP_MAX_RESENDS . ' per ' . OTP_RESEND_WINDOW_MIN . ' min');
 printf("%-30s %s\n", 'IP block duration', IP_BLOCK_DURATION_MIN . ' minutes');

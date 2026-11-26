@@ -36,7 +36,9 @@ $ipBlocked = ip_active_block($ip);
 $pageMessage = '';
 
 if (isset($_GET['expired'])) {
-    $pageMessage = idle_expired_message();
+    $idleSeconds = (int) get_str('idle', (string) NORMAL_IDLE_TIMEOUT_SECONDS);
+    $idleSeconds = max(1, min(86400, $idleSeconds));
+    $pageMessage = idle_message_for_seconds($idleSeconds);
 } elseif (isset($_GET['required'])) {
     $pageMessage = 'Please log in to continue.';
 } elseif (isset($_GET['logout'])) {

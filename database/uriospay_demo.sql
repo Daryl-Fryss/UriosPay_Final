@@ -519,6 +519,7 @@ CREATE TABLE `users` (
   `privacy_consent_at` datetime NOT NULL,
   `notify_security_email` tinyint(1) NOT NULL DEFAULT 1,
   `notify_transaction_email` tinyint(1) NOT NULL DEFAULT 1,
+  `session_timeout_seconds` int(10) unsigned DEFAULT NULL,
   `contact_number` char(11) NOT NULL,
   `employee_type` enum('teacher','faculty','non_teaching') NOT NULL,
   `date_hired` date NOT NULL,
@@ -544,7 +545,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES ('9001-0001','Demo',NULL,'Administrator',NULL,'1985-01-10','Admin Street','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.admin@gmail.com','demoadmin','$2y$12$PWVg7RJptmhGBMf/Xi/tq.bJ/I4GFhDAFJXe5giq4T2ZUVlqxnEcm','admin','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,'09171234561','non_teaching','2015-06-01','Payroll Administrator','48tzQEkoD8SBsPkkv8Vt8bvFAN/jxhpo5Gco2LaSIH8=','2026-11-02 08:00:00','2026-11-02 08:00:00'),('9001-0002','Maria','Clara','Santos',NULL,'1992-03-15','Purok 2','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.teacher1@gmail.com','demoteacher1','$2y$12$TxMFAeW8GtPr3XWzpihXb.ml2/PnVdkq1y1oDACsDR7Wu01C//x7K','teacher','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,'09171234562','teacher','2019-06-03','Grade 9 Adviser','CjqGBQAuCowmxv/Cd+zaSE4DLPzdx/ZdfjFak6apjSLUkJ+W','2026-11-03 08:00:00','2026-11-03 08:00:00'),('9001-0003','Jose','Rizal','Mercado',NULL,'1988-07-20','Purok 3','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.teacher2@gmail.com','demoteacher2','$2y$12$Pb87r0bDLkVrlIHbAulROeS0Jp7Qio5A1DCywWzcP0ESqJ41nKuEa','teacher','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,'09171234563','teacher','2018-06-04','Grade 10 Adviser','DEnNgLUT6wU9YXZvbszf+qltkqkIylkknJQRY1XRPhkNxrjf','2026-11-04 08:00:00','2026-11-04 08:00:00');
+INSERT INTO `users` VALUES ('9001-0001','Demo',NULL,'Administrator',NULL,'1985-01-10','Admin Street','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.admin@gmail.com','demoadmin','$2y$12$PWVg7RJptmhGBMf/Xi/tq.bJ/I4GFhDAFJXe5giq4T2ZUVlqxnEcm','admin','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,NULL,'09171234561','non_teaching','2015-06-01','Payroll Administrator','48tzQEkoD8SBsPkkv8Vt8bvFAN/jxhpo5Gco2LaSIH8=','2026-11-02 08:00:00','2026-11-02 08:00:00'),('9001-0002','Maria','Clara','Santos',NULL,'1992-03-15','Purok 2','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.teacher1@gmail.com','demoteacher1','$2y$12$TxMFAeW8GtPr3XWzpihXb.ml2/PnVdkq1y1oDACsDR7Wu01C//x7K','teacher','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,NULL,'09171234562','teacher','2019-06-03','Grade 9 Adviser','CjqGBQAuCowmxv/Cd+zaSE4DLPzdx/ZdfjFak6apjSLUkJ+W','2026-11-03 08:00:00','2026-11-03 08:00:00'),('9001-0003','Jose','Rizal','Mercado',NULL,'1988-07-20','Purok 3','Poblacion','Magallanes','Agusan del Norte','Philippines','1234','daryl.pusa11+demo.teacher2@gmail.com','demoteacher2','$2y$12$Pb87r0bDLkVrlIHbAulROeS0Jp7Qio5A1DCywWzcP0ESqJ41nKuEa','teacher','active','2026-11-25 04:53:13','2026-11-25 04:53:13',1,1,NULL,'09171234563','teacher','2018-06-04','Grade 10 Adviser','DEnNgLUT6wU9YXZvbszf+qltkqkIylkknJQRY1XRPhkNxrjf','2026-11-04 08:00:00','2026-11-04 08:00:00');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -633,4 +634,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-25  4:53:39
+-- Dump completed on 2026-11-26 17:43:29

@@ -104,7 +104,7 @@ neutral response that does not tell a bot what was detected.
 | Network blocked | Too many failed attempts from your network. Please try again after TIME. | banner | 10 failures / 10 min / any account |
 | Pending account, correct password | Your account still needs e-mail verification. Enter the code or request a new one. | redirect | Not enumeration: password was correct |
 | Suspended/inactive account | This account is not active. Please contact the school administrator. | banner | Status check |
-| Session idle expired | Your session has expired due to 15 minutes of inactivity. For your security, you must log in again to continue. | login page | Default 15-minute wording; optional 10-second demo substitutes “10 seconds” |
+| Session idle expired | Your session has expired due to 15 seconds of inactivity. For your security, you must log in again to continue. | login page | Teacher/staff default; administrators use 15 minutes; admin override changes the wording |
 | Protected page without session | Please log in to continue. | redirect | `require_login()` |
 | Logged out | You have been logged out. | login page | Session destroyed |
 

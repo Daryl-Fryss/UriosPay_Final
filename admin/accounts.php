@@ -22,6 +22,7 @@ if (is_post()) {
         'reset_password' => admin_reset_password($id, (string) ($_POST['new_password'] ?? ''), $adminId),
         'unlock' => admin_unlock_account($id, $adminId),
         'set_status' => admin_set_status($id, post_str('status'), $adminId),
+        'set_session_timeout' => admin_set_session_timeout($id, (int) post_str('session_timeout_seconds'), $adminId),
         'delete_account' => admin_delete_account($id, $adminId),
         default => ['ok' => false, 'error' => 'Unknown action.'],
     };
@@ -91,6 +92,7 @@ layout_start('Account Management', [
                                 <strong><?= e($name) ?></strong>
                                 <span class="mono"><?= e($account['id_number']) ?> · <?= e($account['username']) ?></span>
                                 <span class="tiny muted"><?= e($account['email']) ?></span>
+                                <span class="tiny muted">Auto sign-out: <?= e(idle_timeout_label($account)) ?></span>
                             </div>
                         </td>
                         <td class="nowrap"><?= e(role_label((string) $account['role'])) ?><br><span class="tiny muted"><?= e($account['job_position']) ?></span></td>
@@ -127,6 +129,20 @@ layout_start('Account Management', [
                                         <button type="submit" class="btn btn-outline btn-sm">
                                             <?= $account['status'] === 'active' ? 'Suspend' : 'Activate' ?>
                                         </button>
+                                    </form>
+                                    <form method="post" action="<?= e(url('admin/accounts.php')) ?>" class="payroll-form">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="set_session_timeout">
+                                        <input type="hidden" name="id_number" value="<?= e($account['id_number']) ?>">
+                                        <input type="hidden" name="q" value="<?= e($queryString) ?>">
+                                        <select name="session_timeout_seconds" aria-label="Session timeout for <?= e($account['username']) ?>">
+                                            <?php foreach (SESSION_TIMEOUT_OPTIONS as $secondsOption => $label): ?>
+                                                <option value="<?= e((string) $secondsOption) ?>"<?= idle_timeout_seconds($account) === $secondsOption ? ' selected' : '' ?>>
+                                                    <?= e($label) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" class="btn btn-outline btn-sm">Set timeout</button>
                                     </form>
                                     <form method="post" action="<?= e(url('admin/accounts.php')) ?>" data-confirm="Delete this account and all its records permanently?">
                                         <?= csrf_field() ?>

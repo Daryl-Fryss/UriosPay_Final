@@ -59,7 +59,8 @@ protecting accounts and the school, and is proportionate to that purpose.
 - **Database:** prepared statements, least-privilege application account,
   unique constraints, CHECK constraints, foreign keys, strict SQL mode.
 - **Sessions:** HttpOnly, SameSite=Lax, strict mode, ID regeneration, server-side
-  15-minute idle timeout, full destruction on log-out.
+  15-second idle timeout for teachers/staff (15 minutes for administrators),
+  full destruction on log-out.
 - **Access control:** every financial query filters by the session's owner ID;
   admin pages and JSON endpoints require the administrator role server-side.
 - **Audit:** append-only `activity_logs`; the app account has no UPDATE/DELETE;

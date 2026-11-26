@@ -66,10 +66,10 @@
 | 16 | Negative or overdrawn balance | Client-supplied amount/balance | Amount validation, integer-cent arithmetic, `SELECT … FOR UPDATE`, CHECK `balance >= 0` | I | Tested: negative amount rejected, insufficient balance rejected, database negative balance refused |
 | 17 | One teacher reads another teacher's records | Trusting an ID in the URL | Every query is filtered by the session's `id_number`; no financial page accepts an owner ID from the request | C | Tested: pages only show the signed-in account; admin dashboard shows security events, not salaries |
 | 18 | Non-admin opens security dashboard/API | UI hiding only | `require_admin()` on page and JSON endpoint; refusal logged `ADMIN_ACCESS_DENIED` | C | Tested: teacher gets 403 on the page and 403 JSON; administrator gets 200 |
-| 19 | Background tab defeats idle timeout | Automatic refresh resets the timer | Dashboard refresh calls `URIOSPAY_NO_ACTIVITY_TOUCH`; pings only on real user events; server checks every request | C | Tested: 15-minute expiry via timestamp; optional 10-second demo; refresh endpoint does not count as activity |
+| 19 | Background tab defeats idle timeout | Automatic refresh resets the timer | Dashboard refresh calls `URIOSPAY_NO_ACTIVITY_TOUCH`; pings only on real user events; server checks every request | C | Tested: teacher 15 s expiry; admin 16 s still active; admin override to 300 s works |
 | 20 | Off-hours or targeted attack goes unnoticed | No analysis of logs | `scripts/monitor.php` detects IP threshold, multi-IP targeting, OTP guessing and 12 AM–5 AM log-ins; deduplicated daily flags | I, A | Tested in an isolated database: four patterns written, second run produced zero new flags |
 | 21 | Log injection / stored script in username | Attacker-controlled username displayed in the dashboard | Length limit, JSON encoding, `textContent`, `htmlspecialchars` on server-rendered rows | C, I | Tested with a script-tag username |
-| 22 | Session expiry message confusion | Wrong timeout shown | One source of truth in `php/seed_settings.php`; 15-minute default message; optional 10-second demo message | C | Default message verified; demo mode switch requires manual confirmation |
+| 22 | Session expiry message confusion | Wrong timeout shown | One source of truth in `php/seed_settings.php`; per-user message; admin override | C | Teacher 15 s, admin 15 min and 300 s override verified |
 
 ## 5. Residual risks and limitations
 
@@ -83,7 +83,8 @@
   edit or delete it, and every dashboard visit is logged.
 - Email delivery depends on Gmail SMTP and the network. A failed send is logged;
   the user can request a new code after the cooldown.
-- The default timeout is 15 minutes, matching the handout. The optional 10-second
-  mode is only for a quick classroom demonstration.
+- Normal teacher/staff sessions expire after 15 seconds of inactivity.
+  Administrators use 15 minutes, and an administrator can override a user’s
+  timeout from Accounts (15 s, 1 min, 5 min, 15 min, or no timeout).
 - If a secret was committed before this implementation, Git history still holds
   it. Rotation is mandatory; see `security-testing.md` section 8.

@@ -57,11 +57,16 @@ const OTP_MAX_RESENDS = 3;               // extra codes after the first
 const OTP_RESEND_WINDOW_MIN = 15;
 
 // ---------- Sessions ----------
-const IDLE_TIMEOUT_SECONDS_DEFAULT = 900;  // 15 minutes (handout setting)
-const IDLE_TIMEOUT_SECONDS_ALT = 10;       // optional short demo mode
-const IDLE_MODE_DEFAULT = '15_minutes';
-const IDLE_MODE_ALTERNATIVE = '10_seconds';
-const IDLE_WARNING_SECONDS = 60;           // warning before the 15-minute timeout
+const NORMAL_IDLE_TIMEOUT_SECONDS = 15;      // normal teacher/staff users
+const ADMIN_IDLE_TIMEOUT_SECONDS = 900;      // administrators: 15 minutes
+const IDLE_WARNING_SECONDS = 60;             // warning before a 15-minute timeout
+const SESSION_TIMEOUT_OPTIONS = [
+    15  => '15 seconds',
+    60  => '1 minute',
+    300 => '5 minutes',
+    900 => '15 minutes',
+    0   => 'No automatic timeout',
+];
 
 // ---------- Other fixed rules ----------
 const PASSWORD_HISTORY_COUNT = 3;
@@ -115,9 +120,11 @@ function seed_settings(): array
         'otp_resend_cooldown_sec' => OTP_RESEND_COOLDOWN_SEC,
         'otp_max_resends'         => OTP_MAX_RESENDS,
         'otp_resend_window_min'   => OTP_RESEND_WINDOW_MIN,
-        'idle_timeout_seconds'    => idle_timeout_seconds(),
-        'idle_mode'               => idle_mode(),
+        'idle_timeout_seconds'    => NORMAL_IDLE_TIMEOUT_SECONDS,
+        'admin_idle_timeout_seconds' => ADMIN_IDLE_TIMEOUT_SECONDS,
+        'idle_mode'               => 'per_user',
         'idle_warning_seconds'    => IDLE_WARNING_SECONDS,
+        'session_timeout_options' => SESSION_TIMEOUT_OPTIONS,
         'ip_block_threshold'      => IP_BLOCK_THRESHOLD,
         'ip_block_window_minutes' => IP_BLOCK_WINDOW_MIN,
         'ip_block_duration_min'   => IP_BLOCK_DURATION_MIN,
@@ -142,57 +149,76 @@ function seed_setting(string $name): mixed
 }
 
 /**
- * Which idle-timeout mode is active.
+ * The system now uses per-user session timeouts.
  *
- * The default is the 15-minute mode required by the handout. For a short
- * classroom demonstration you may set this in the 'app' section of the REAL
- * config.php (outside the web root):
+ * Normal teachers/staff default to 15 seconds. Administrators use 15
+ * minutes so an administrator is not thrown out while reviewing records.
+ * An administrator may override a normal user's timeout from Accounts.
  *
- *     'idle_mode' => '10_seconds',
- *
- * Nothing else needs to change: the server, the countdown and the
- * warning message all read the value from here.
+ * This function is kept for compatibility with older pages/scripts.
  */
 function idle_mode(): string
 {
-    $mode = IDLE_MODE_DEFAULT;
-    try {
-        if (function_exists('app_config')) {
-            $config = app_config();
-            $configured = $config['app']['idle_mode'] ?? IDLE_MODE_DEFAULT;
-            $mode = is_string($configured) ? $configured : IDLE_MODE_DEFAULT;
-        }
-    } catch (Throwable $e) {
-        $mode = IDLE_MODE_DEFAULT;
-    }
-    return $mode === IDLE_MODE_ALTERNATIVE ? IDLE_MODE_ALTERNATIVE : IDLE_MODE_DEFAULT;
-}
-
-/** The active idle timeout in seconds. */
-function idle_timeout_seconds(): int
-{
-    return idle_mode() === IDLE_MODE_ALTERNATIVE
-        ? IDLE_TIMEOUT_SECONDS_ALT
-        : IDLE_TIMEOUT_SECONDS_DEFAULT;
-}
-
-/** Human wording for the active timeout, used in messages. */
-function idle_timeout_label(): string
-{
-    if (idle_mode() === IDLE_MODE_ALTERNATIVE) {
-        return '10 seconds';
-    }
-    return '15 minutes';
+    return 'per_user';
 }
 
 /**
- * The exact session-expired message for the active mode.
- * The default wording uses "15 minutes"; the demo mode uses "10 seconds".
+ * Effective idle timeout for a user.
+ *
+ * @param array<string,mixed>|null $user
  */
-function idle_expired_message(): string
+function idle_timeout_seconds(?array $user = null): int
 {
-    return 'Your session has expired due to ' . idle_timeout_label()
+    if ($user === null && function_exists('current_user')) {
+        $user = current_user();
+    }
+
+    if (is_array($user)) {
+        if (($user['role'] ?? '') === 'admin') {
+            return ADMIN_IDLE_TIMEOUT_SECONDS;
+        }
+        $configured = $user['session_timeout_seconds'] ?? null;
+        if ($configured !== null && $configured !== '') {
+            return max(0, (int) $configured);
+        }
+    }
+
+    return NORMAL_IDLE_TIMEOUT_SECONDS;
+}
+
+/** Human wording for a timeout in seconds. */
+function idle_duration_label(int $seconds): string
+{
+    if ($seconds <= 0) {
+        return 'no automatic timeout';
+    }
+    if ($seconds < 60) {
+        return $seconds . ' second' . ($seconds === 1 ? '' : 's');
+    }
+    if ($seconds % 60 === 0) {
+        $minutes = intdiv($seconds, 60);
+        return $minutes . ' minute' . ($minutes === 1 ? '' : 's');
+    }
+    return $seconds . ' seconds';
+}
+
+/** Human wording for the active timeout, used in messages. */
+function idle_timeout_label(?array $user = null): string
+{
+    return idle_duration_label(idle_timeout_seconds($user));
+}
+
+/** The session-expired message for a given number of seconds. */
+function idle_message_for_seconds(int $seconds): string
+{
+    return 'Your session has expired due to ' . idle_duration_label($seconds)
         . ' of inactivity. For your security, you must log in again to continue.';
+}
+
+/** The exact session-expired message for the active user/timeout. */
+function idle_expired_message(?array $user = null): string
+{
+    return idle_message_for_seconds(idle_timeout_seconds($user));
 }
 
 /** Returns the question texts for a list of question ids. */

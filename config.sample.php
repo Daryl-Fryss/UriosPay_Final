@@ -68,10 +68,10 @@ return [
         'env'      => 'development',                     // 'development' or 'production'
         'log_dir'  => 'C:/xampp/uriospay_private/logs',  // OUTSIDE the web root
 
-        // Session inactivity mode:
-        //   '15_minutes' -> handout setting (default)
-        //   '10_seconds' -> optional short classroom demo
-        // Change only the private config.php, then restart the browser session.
-        'idle_mode' => '15_minutes',
+        // Session timeouts are per user and stored in the database:
+        //   teachers/staff -> 15 seconds by default
+        //   administrators -> 15 minutes
+        // An administrator can override a user on the Accounts page.
+        // The old app.idle_mode key is no longer used.
     ],
 ];

@@ -3,8 +3,9 @@
 **Week:** 4 (recovery, monitoring, integration)
 **Work session date:** 25 November 2026
 **Honesty note:** the final documentation was written in the same session. The
-15-minute timeout is now the default, with an optional 10-second demo. Real inbox
-tests and screenshots remain manual tasks; Git commits were made in this session.
+15-second teacher timeout and 15-minute administrator timeout are now per user;
+an administrator can override a teacher’s timeout. Real inbox tests and
+screenshots remain manual tasks; Git commits were made in this session.
 
 ## What I built this week
 
@@ -43,7 +44,7 @@ tests and screenshots remain manual tasks; Git commits were made in this session
   incidents, then dropped it.
 - The first placeholder hash in the log-in timing comparison was mistyped; I
   replaced it with a valid bcrypt hash.
-- The optional 10-second session made long manual page walks impractical; each test batch
+- The 15-second teacher session made long manual page walks impractical; each test batch
   created a fresh session first.
 
 ## How I solved it
@@ -69,7 +70,7 @@ tests and screenshots remain manual tasks; Git commits were made in this session
 
 ## Commits this week (count)
 
-**21 commits made in this session (25 November 2026).** They group the
+**22 commits made in this session (25 November 2026).** They group the
 completed feature set, documentation, schema, demo dump and test accounts. The
 owner still must push and record the final hash with `git rev-parse HEAD` after
 confirming the push. No screenshot or hash is claimed until it actually exists.

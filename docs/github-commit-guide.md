@@ -101,7 +101,7 @@ the hash.
 | 19 | `security: add progressive account lockout` | `php/lockout.php`, `login.php` | 3/6/9 failures show 15/30/60 s countdown | Week 3 lockout |
 | 20 | `security: add global per-IP blocking` | `php/lockout.php`, `login_attempts`, `ip_blocks` | 10 failures across usernames block the IP | Week 3 IP block |
 | 21 | `security: harden sessions and regenerate IDs` | `php/auth.php`, `php/bootstrap.php` | New ID after login; old cookie invalid | Week 3 cookie change |
-| 22 | `feat: add idle timeout countdown and mode switch` | `js/session-timer.js`, `php/seed_settings.php` | Default 15-minute expiry; optional 10-second demo | Week 3 expired message |
+| 22 | `feat: add idle timeout countdown and per-user override` | `js/session-timer.js`, `php/seed_settings.php`, `admin/accounts.php` | 15 s users / 15 min admin; admin can override | Week 3 expired message |
 | 23 | `feat: send lockout and password-change alert e-mails` | `php/mailer.php`, `php/lockout.php` | Alert arrives with time/IP/browser | Week 3 alert e-mail |
 | 24 | `security: log authentication and security events` | `php/activity.php`, pages | Events visible in `activity_logs` | Week 3 log rows |
 | 25 | `feat: add authenticated dashboard and navigation shell` | `dashboard.php`, `php/layout.php` | Sidebar/topbar responsive; countdown runs | Week 3 dashboard |

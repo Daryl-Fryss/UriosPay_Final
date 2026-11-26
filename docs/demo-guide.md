@@ -11,9 +11,8 @@ Before you begin:
 3. Confirm `php scripts\test_db.php` passes.
 4. Have the demo administrator and two teacher accounts ready (see
    `C:\xampp\uriospay_private\demo-accounts.txt`).
-5. The default idle timeout is 15 minutes. For a quick expiry demonstration you
-   may switch `idle_mode` to `10_seconds` in the private config, but do not claim
-   both unless you show both.
+5. Normal users expire after **15 seconds** of inactivity; administrators use
+   **15 minutes**. An administrator can change a teacher’s timeout on Accounts.
 6. Keep the private config closed. Never show a password, App Password, OTP or
    key.
 
@@ -127,8 +126,10 @@ Open `scripts/monitor.php` in a browser to show **Page Not Found**.
 
 ## 9. Session timeout and Back button (1 minute)
 
-- If demonstrating the optional 10-second mode, stop interacting and let the countdown reach
-  zero; show the exact message.
+- Log in as a teacher, stop interacting for 15 seconds, then click; show the
+  exact “15 seconds of inactivity” message.
+- Log in as the administrator; after more than 15 seconds the admin session is
+  still active. Open Accounts and show the session-timeout selector.
 - Press Back or open the dashboard URL; show that it redirects to log-in.
 - Explain that the session was destroyed on the server, not merely hidden.
 
@@ -137,7 +138,7 @@ Open `scripts/monitor.php` in a browser to show **Page Not Found**.
 - State the academic boundary honestly: no real payment network is connected,
   while the authentication, logging and transaction logic is real code.
 - Mention the honest limitations: the prototype stops withdrawals at “pending”,
-  and the 15-minute timeout is the default with a 10-second demo option.
+  and the teacher 15-second / admin 15-minute timeout is controlled per user.
 - Be ready to explain any four code sections: bootstrap/session, validation,
   OTP service, lockout/IP, crypto, wallet transaction, monitor, admin data.
 

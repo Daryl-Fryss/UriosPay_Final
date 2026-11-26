@@ -20,8 +20,9 @@ locally; alert e-mail delivery and browser screenshots remain manual.
   unchanged).
 - Session hardening: HttpOnly, SameSite=Lax, strict mode, ID regeneration after
   authentication, server-side idle timeout, full destruction on logout.
-- 15-minute default idle timeout with the exact required message; optional
-  10-second demo mode; background dashboard refresh does not count as activity.
+- 15-second idle timeout for teacher/staff accounts, 15 minutes for the
+  administrator, with a per-user override on the Accounts page; background
+  dashboard refresh does not count as activity.
 - Security alert e-mails at lockout tiers and after password changes.
 - Security headers: CSP, nosniff, X-Frame-Options DENY, Referrer-Policy,
   Permissions-Policy, no-store caching.
@@ -30,7 +31,7 @@ locally; alert e-mail delivery and browser screenshots remain manual.
 
 ## Where I got stuck
 
-- Testing multiple pages with the optional 10-second demo timeout required creating fresh
+- Testing multiple pages with the 15-second teacher timeout required creating fresh
   sessions immediately before each batch.
 - The environment stopped Apache/MySQL between some commands; I restarted them
   and repeated the checks.

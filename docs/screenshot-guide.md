@@ -65,7 +65,8 @@ Screenshots/Week_4/
 | 28 | Login OTP | After correct password | OTP page, no dashboard yet | `W3_08_login_otp.png` | F3, S5 |
 | 29 | Alert e-mail | After tier 1 | Failure count, PHT time, IP, browser, reset link | `W3_09_alert_email.png` | F7 |
 | 30 | Dashboard | Logged-in `dashboard.php` | Balance, quick actions, latest salary, transactions, notifications, session chip | `W3_10_dashboard.png` | F8/G1 |
-| 31 | Idle expiry | Use the optional 10-second demo mode, wait, then interact | Exact "10 seconds of inactivity" message on login | `W3_11_idle_expired.png` | Sec. 8.4 |
+| 31 | Idle expiry | Log in as a teacher, wait 15 seconds, then interact | Exact "15 seconds of inactivity" message on login | `W3_11_idle_expired.png` | Sec. 8.4 |
+| 31a | Admin timeout override | Admin → Accounts → set a teacher timeout | Selector and updated “Auto sign-out” label | `W4_12_timeout_override.png` | Sec. 13 |
 | 32 | Session chip countdown | Topbar while active | Countdown and low/critical styling | `W3_12_session_chip.png` | S8 |
 | 33 | Activity log | phpMyAdmin `activity_logs` sorted by newest | `LOGIN_FAILED`, `LOCKOUT_TIER_1`, `LOGIN_SUCCESS`, IP/time | `W3_13_activity_log.png` | Protection 9 |
 

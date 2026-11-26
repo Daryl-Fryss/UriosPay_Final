@@ -205,22 +205,17 @@ php scripts\restore.php C:\xampp\uriospay_private\backups\urriospay-YYYYMMDD-HHM
 Both scripts are CLI-only and use the local XAMPP `root` account (no password)
 because the application account does not have CREATE/DROP privileges.
 
-## 12. Switch the idle timeout
+## 12. Change a user’s idle timeout
 
-The default is the handout setting of **15 minutes**. For a quick demonstration
-you may switch to **10 seconds** by editing only the private config:
+Timeouts are per user now:
 
-```php
-'app' => [
-    // ...
-    'idle_mode' => '15_minutes',  // default
-    // 'idle_mode' => '10_seconds', // optional short demo
-],
-```
+- Teacher/staff: **15 seconds** by default.
+- Administrator: **15 minutes**.
+- An administrator can change a teacher/staff timeout on **Accounts**:
+  15 seconds, 1 minute, 5 minutes, 15 minutes, or “No automatic timeout”.
 
-Log out and log in again (or restart the browser session). The server, countdown
-and warning dialog all read this value. The 15-minute mode warns one minute before
-expiry; the 10-second mode shows the exact short message.
+No private-config switch is needed. The server, countdown and warning dialog
+read the stored value. The old `app.idle_mode` setting is ignored.
 
 ## 13. Check the protected files in a browser
 
@@ -262,6 +257,6 @@ them from Git history. Before submitting:
 | CAPTCHA image is broken | GD extension not enabled, or session not writable |
 | “CAPTCHA verification failed” every time | Session cookie blocked, or the image expired after 5 minutes |
 | OTP e-mail not received | SMTP issue (see `gmail-smtp.md`), or check spam |
-| Login immediately says session expired | The 10-second demo mode is active; switch `idle_mode` to `15_minutes` or interact with the page |
+| Login immediately says session expired | The 15-second teacher timeout is working; log in again or ask the admin to change the user’s timeout |
 | Chart does not draw | `js/chart.umd.min.js` missing, or CSP blocked by an edited header |
 | `Page Not Found` for a real page | Wrong URL/case, or `.htaccess` blocking a file type |

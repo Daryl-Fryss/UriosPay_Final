@@ -29,8 +29,8 @@ Fr. Urios Academy of Magallanes, Inc.
 - Transaction receipt e-mails and notification preferences
 - Append-only audit log, administrator security centre, and CLI monitor with
   four detection patterns
-- 15-minute default idle timeout, exact required expiry message, and an optional
-  10-second classroom demo mode
+- 15-second idle timeout for teachers/staff, 15 minutes for administrators,
+  and a per-user timeout override on the Accounts page
 
 ## Stack
 

@@ -102,7 +102,8 @@ unknown username receives three decoy questions and the same messages.
 - E-mail OTP for registration, log-in and reset
 - Progressive lockout 15/30/60 seconds at 3/6/9 failures
 - Global IP block: 10 failures in 10 minutes across any account
-- Session hardening, server-side idle timeout (15 min default; 10 s demo option)
+- Session hardening, 15-second idle timeout for teachers/staff, 15 minutes for
+  administrators, with an admin per-user override
 - CSRF tokens, honeypot, output escaping, prepared statements
 - Password history (last three)
 - Activity log with append-only triggers and least-privilege database account

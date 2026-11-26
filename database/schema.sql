@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS users (
     privacy_consent_at        DATETIME      NOT NULL,
     notify_security_email     TINYINT(1)    NOT NULL DEFAULT 1,
     notify_transaction_email  TINYINT(1)    NOT NULL DEFAULT 1,
+    session_timeout_seconds   INT UNSIGNED  NULL DEFAULT NULL,       -- NULL = normal 15 s default; 0 = no idle timeout
 
     -- UriosPay system fields (approved Appendix A)
     contact_number            CHAR(11)      NOT NULL,              -- 09xxxxxxxxx

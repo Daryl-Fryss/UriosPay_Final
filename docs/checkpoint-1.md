@@ -41,8 +41,9 @@ in `docs/design-decisions.md`.
 | Forgot Password link after | 2 failed attempts |
 | Lockout tiers | 3 → 15 s, 6 → 30 s, 9 → 60 s |
 | OTP expiry | 5 minutes |
-| Default idle timeout | 15 minutes |
-| Optional short demo timeout | 10 seconds |
+| Normal user idle timeout | 15 seconds |
+| Administrator idle timeout | 15 minutes |
+| Admin override | 15 s / 1 min / 5 min / 15 min / no timeout |
 | IP block threshold | 10 failures in 10 minutes across any account |
 | Authentication questions | user chooses 3 different from the handout bank |
 

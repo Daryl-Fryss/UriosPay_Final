@@ -13,7 +13,7 @@ function admin_account_list(string $q = ''): array
 {
     $sql = 'SELECT u.id_number, u.first_name, u.middle_name, u.family_name, u.username, u.email,
                    u.role, u.employee_type, u.job_position, u.status, u.created_at, u.email_verified_at,
-                   w.balance
+                   u.session_timeout_seconds, w.balance
             FROM users u
             LEFT JOIN wallet_accounts w ON w.id_number = u.id_number';
     $params = [];
@@ -109,6 +109,42 @@ function admin_set_status(string $id, string $status, string $adminId): array
         $adminId
     );
     notify($id, 'Account status changed', $status === 'suspended' ? 'Your account was suspended. Contact the school administrator.' : 'Your account is active again.', 'security', 'login.php');
+    return ['ok' => true];
+}
+
+function admin_set_session_timeout(string $id, int $seconds, string $adminId): array
+{
+    if (!array_key_exists($seconds, SESSION_TIMEOUT_OPTIONS)) {
+        return ['ok' => false, 'error' => 'Choose a valid session timeout.'];
+    }
+    $target = admin_account_find($id);
+    if (!$target) {
+        return ['ok' => false, 'error' => 'That account could not be found.'];
+    }
+    if (($target['role'] ?? '') === 'admin') {
+        return ['ok' => false, 'error' => 'Administrator sessions are fixed at 15 minutes.'];
+    }
+    if ($id === $adminId) {
+        return ['ok' => false, 'error' => 'You cannot change your own session timeout.'];
+    }
+
+    db()->prepare('UPDATE users SET session_timeout_seconds = :seconds, updated_at = NOW() WHERE id_number = :id')
+        ->execute([':seconds' => $seconds, ':id' => $id]);
+
+    activity_log(
+        'SESSION_TIMEOUT_UPDATED',
+        'Session timeout set to ' . idle_duration_label($seconds),
+        (string) $target['username'],
+        $adminId
+    );
+    notify(
+        $id,
+        'Session timeout updated',
+        'An administrator set your automatic sign-out timeout to ' . idle_duration_label($seconds) . '.',
+        'security',
+        'login.php'
+    );
+
     return ['ok' => true];
 }
 
