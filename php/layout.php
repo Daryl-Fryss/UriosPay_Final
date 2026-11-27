@@ -144,7 +144,7 @@ function layout_start(string $title, array $options = []): void
     $user = current_user();
     $layout = $options['layout'] ?? ($user ? 'app' : 'public');
     $active = $options['active'] ?? 'home';
-    $bodyClass = $options['body_class'] ?? ($layout === 'app' ? 'app-body' : 'public-body');
+    $bodyClass = $options['body_class'] ?? ($layout === 'app' ? 'app-body' : ($layout === 'auth' ? 'auth-page' : 'public-body'));
     $unread = $user ? unread_notification_count((string) $user['id_number']) : 0;
 
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8">';

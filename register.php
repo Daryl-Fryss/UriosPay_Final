@@ -423,7 +423,7 @@ if ($age === null && $old['birthdate'] !== '') {
     if ($birthError === null) { $age = $birthAge; }
 }
 
-layout_start('Register', ['layout' => 'public', 'active' => 'register']);
+layout_start('Register', ['layout' => 'public', 'active' => 'register', 'body_class' => 'register-page']);
 $questionBank = QUESTION_BANK;
 $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
 ?>
