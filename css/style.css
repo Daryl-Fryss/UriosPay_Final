@@ -429,6 +429,7 @@ hr {
 
 .notice .icon { width: 18px; height: 18px; margin-top: 2px; }
 .notice p { margin: 0; }
+.lockout-progress { margin-bottom: 16px; }
 
 /* ---------- 4. Public pages and authentication ---------- */
 .prospect-bar {

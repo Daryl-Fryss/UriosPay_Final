@@ -63,6 +63,61 @@ function lockout_remaining(string $username): int
 }
 
 /**
+ * The next lockout threshold for a failure count.
+ *
+ * @return array{next_at:int, remaining:int, seconds:int, tier:int}
+ */
+function lockout_next_step(int $failures): array
+{
+    if ($failures < LOCKOUT_TIER1_AT) {
+        return [
+            'next_at' => LOCKOUT_TIER1_AT,
+            'remaining' => LOCKOUT_TIER1_AT - $failures,
+            'seconds' => LOCKOUT_TIER1_SECONDS,
+            'tier' => 1,
+        ];
+    }
+    if ($failures < LOCKOUT_TIER2_AT) {
+        return [
+            'next_at' => LOCKOUT_TIER2_AT,
+            'remaining' => LOCKOUT_TIER2_AT - $failures,
+            'seconds' => LOCKOUT_TIER2_SECONDS,
+            'tier' => 2,
+        ];
+    }
+
+    $next = (int) (ceil($failures / LOCKOUT_TIER1_AT) * LOCKOUT_TIER1_AT);
+    if ($next <= $failures) {
+        $next += LOCKOUT_TIER1_AT;
+    }
+    if ($next < LOCKOUT_TIER3_AT) {
+        $next = LOCKOUT_TIER3_AT;
+    }
+
+    return [
+        'next_at' => $next,
+        'remaining' => $next - $failures,
+        'seconds' => LOCKOUT_TIER3_SECONDS,
+        'tier' => 3,
+    ];
+}
+
+/** The tier and seconds that correspond to an active lockout. */
+function lockout_tier_for_failures(int $failures): array
+{
+    if ($failures >= LOCKOUT_TIER3_AT) {
+        return [3, LOCKOUT_TIER3_SECONDS];
+    }
+    if ($failures >= LOCKOUT_TIER2_AT) {
+        return [2, LOCKOUT_TIER2_SECONDS];
+    }
+    if ($failures >= LOCKOUT_TIER1_AT) {
+        return [1, LOCKOUT_TIER1_SECONDS];
+    }
+    return [0, 0];
+}
+
+/**
  * Records one failed password/answer check and applies the next tier.
  *
  * @return array{tier:int, seconds:int, locked_until:?string, failures:int}

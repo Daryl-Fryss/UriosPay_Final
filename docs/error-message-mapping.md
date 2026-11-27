@@ -101,6 +101,8 @@ neutral response that does not tell a bot what was detected.
 | CAPTCHA wrong | CAPTCHA verification failed. Please try the new code. | banner | Does **not** count as a failed log-in |
 | Wrong username **or** password | Invalid username or password. | banner | Identical for both; `LOGIN_FAILED` |
 | Account temporarily locked | Too many failed attempts. This account is locked for N seconds. | banner + countdown | Server re-checks every POST |
+| Lockout banner detail | Too many failed attempts: N — Lockout tier T lasts Y seconds. Log-in resumes in Ns. | lockout banner | Shows count, tier and duration |
+| Failed-attempt progress | Failed attempts: N. X more failed attempt(s) will lock the account for Y seconds. | notice above form | Visible before the next lockout |
 | Network blocked | Too many failed attempts from your network. Please try again after TIME. | banner | 10 failures / 10 min / any account |
 | Pending account, correct password | Your account still needs e-mail verification. Enter the code or request a new one. | redirect | Not enumeration: password was correct |
 | Suspended/inactive account | This account is not active. Please contact the school administrator. | banner | Status check |

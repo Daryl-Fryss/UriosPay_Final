@@ -96,6 +96,8 @@ No Student Seed Table is included.
 - [x] Show Password toggle
 - [x] Forgot Password link appears after 2 failures
 - [x] 3→15 s, 6→30 s, 9→60 s lockout
+- [x] Failed-attempt count visible; next threshold and lockout length shown
+- [x] Full 15/30/60 seconds starts after the alert e-mail is sent
 - [x] Countdown matches the configured seconds
 - [x] Log-in and register links disabled while locked
 - [x] Lockout survives reload/cookies/edited controls

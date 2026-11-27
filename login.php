@@ -56,9 +56,13 @@ if (isset($_GET['changed'])) {
 function login_page_state(): array
 {
     $username = (string) ($_SESSION['login_last_username'] ?? '');
-    $displayFailures = (int) ($_SESSION['login_fail_display'] ?? 0);
+    $displayFor = (string) ($_SESSION['login_fail_display_for'] ?? '');
+    $displayFailures = $displayFor !== '' && $displayFor === $username
+        ? (int) ($_SESSION['login_fail_display'] ?? 0)
+        : 0;
     $row = $username !== '' ? lockout_get($username) : ['consecutive_failures' => 0, 'locked_until' => null];
-    $failures = max($displayFailures, (int) ($row['consecutive_failures'] ?? 0));
+    $dbFailures = (int) ($row['consecutive_failures'] ?? 0);
+    $failures = $dbFailures > 0 ? max($displayFailures, $dbFailures) : 0;
     $remaining = $username !== '' ? lockout_remaining($username) : 0;
     $until = 0;
     if ($remaining > 0) {
@@ -107,7 +111,11 @@ if (is_post()) {
                 lockout_apply_failure($username, $user);
                 ip_register_failure($ip);
 
+                if ((string) ($_SESSION['login_fail_display_for'] ?? '') !== $username) {
+                    $_SESSION['login_fail_display'] = 0;
+                }
                 $_SESSION['login_fail_display'] = (int) ($_SESSION['login_fail_display'] ?? 0) + 1;
+                $_SESSION['login_fail_display_for'] = $username;
                 $_SESSION['login_last_username'] = $username;
 
                 $state = login_page_state();
@@ -164,6 +172,8 @@ $state = login_page_state();
 if ($state['show_forgot'] === false && $state['failures'] >= FORGOT_AFTER_FAILURES) {
     $state['show_forgot'] = true;
 }
+$nextLockout = lockout_next_step($state['failures']);
+[$currentLockoutTier, $currentLockoutSeconds] = lockout_tier_for_failures($state['failures']);
 
 layout_start('Log in', [
     'layout' => 'auth',
@@ -197,9 +207,18 @@ layout_start('Log in', [
     <div class="lockout-banner" data-lockout-until="<?= e((string) $state['until']) ?>">
         <?= icon_svg('lock') ?>
         <div>
-            <strong>Too many failed attempts</strong>
-            <span>Log-in is paused for <span class="countdown" data-lockout-countdown><?= e((string) $state['remaining']) ?>s</span>.</span>
+            <strong>Too many failed attempts: <?= e((string) $state['failures']) ?></strong>
+            <span>Lockout tier <?= e((string) $currentLockoutTier) ?> lasts <?= e((string) $currentLockoutSeconds) ?> seconds.
+                Log-in resumes in <span class="countdown" data-lockout-countdown><?= e((string) $state['remaining']) ?>s</span>.</span>
         </div>
+    </div>
+<?php elseif ($state['failures'] > 0): ?>
+    <div class="notice lockout-progress">
+        <?= icon_svg('lock') ?>
+        <p>Failed attempts: <strong><?= e((string) $state['failures']) ?></strong>.
+            <?= e((string) $nextLockout['remaining']) ?> more failed
+            <?= $nextLockout['remaining'] === 1 ? 'attempt' : 'attempts' ?>
+            will lock the account for <?= e((string) $nextLockout['seconds']) ?> seconds.</p>
     </div>
 <?php endif; ?>
 

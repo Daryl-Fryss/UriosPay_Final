@@ -57,13 +57,13 @@ Screenshots/Week_4/
 |---:|---|---|---|---|---|
 | 21 | Login page | `login.php` at desktop width | Username, password, show/hide, CAPTCHA, register link | `W3_01_login.png` | F4, G2 |
 | 22 | Forgot link hidden | Login page before any failure | **No** “Forgot Password? Reset Here” | `W3_02_forgot_hidden.png` | F4 |
-| 23 | Forgot link visible | After exactly 2 failed attempts | “Forgot Password? Reset Here” visible | `W3_03_forgot_visible.png` | F4 |
-| 24 | 15-second lockout | Immediately after the 3rd failure | Lockout banner with countdown 15→0, disabled button/link | `W3_04_lockout_15.png` | F4, S4 |
-| 25 | 30/60-second tiers | 6th / 9th failure (or explain plan if capturing both is slow) | Countdown matching 30 and 60 seconds | `W3_05_lockout_30_60.png` | F4, S4 |
+| 23 | Forgot link and counter | After exactly 2 failed attempts | “Failed attempts: 2”, “1 more attempt”, “Forgot Password? Reset Here” | `W3_03_forgot_visible.png` | F4 |
+| 24 | 15-second lockout | Immediately after the 3rd failure | “Too many failed attempts: 3”, tier 1, countdown 15→0, disabled button/link | `W3_04_lockout_15.png` | F4, S4 |
+| 25 | 30/60-second tiers | 6th / 9th failure (or explain plan if capturing both is slow) | Tier 2/3 banners with 30 and 60 seconds | `W3_05_lockout_30_60.png` | F4, S4 |
 | 26 | Lockout survives reload | Reload while locked | Same lockout banner, not a fresh form | `W3_06_lockout_reload.png` | S4 |
 | 27 | IP block | After 10 failures across usernames from the same machine | “Too many failed attempts from your network…” | `W3_07_ip_block.png` | Protection 5 |
 | 28 | Login OTP | After correct password | OTP page, no dashboard yet | `W3_08_login_otp.png` | F3, S5 |
-| 29 | Alert e-mail | After tier 1 | Failure count, PHT time, IP, browser, reset link | `W3_09_alert_email.png` | F7 |
+| 29 | Alert e-mail | After tier 1 | Lockout length, PHT time, IP, browser, reset link | `W3_09_alert_email.png` | F7 |
 | 30 | Dashboard | Logged-in `dashboard.php` | Balance, quick actions, latest salary, transactions, notifications, session chip | `W3_10_dashboard.png` | F8/G1 |
 | 31 | Idle expiry | Log in as a teacher, wait 15 seconds, then interact | Exact "15 seconds of inactivity" message on login | `W3_11_idle_expired.png` | Sec. 8.4 |
 | 31a | Admin timeout override | Admin → Accounts → set a teacher timeout | Selector and updated “Auto sign-out” label | `W4_12_timeout_override.png` | Sec. 13 |

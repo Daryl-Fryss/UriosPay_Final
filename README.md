@@ -18,7 +18,8 @@ Fr. Urios Academy of Magallanes, Inc.
 - Six-digit e-mail OTP (5-minute expiry, single use, 3-attempt cancellation,
   60-second resend cooldown, 3 resends/15 minutes)
 - Two-step log-in: password + OTP, then session creation
-- Progressive lockout (15/30/60 seconds) and global IP blocking (10 in 10 minutes)
+- Progressive lockout (15/30/60 seconds), visible failed-attempt counter, and
+  global IP blocking (10 in 10 minutes)
 - Forgot Password and Change Password with last-three-password history
 - Wallet, salary history, GCash linking, transfers and withdrawals
 - Database-backed notifications and profile/settings

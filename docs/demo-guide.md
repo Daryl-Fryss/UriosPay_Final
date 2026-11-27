@@ -56,11 +56,15 @@ use, and three wrong entries cancel it.”
    any session exists.
 2. Enter the OTP and open the dashboard.
 3. Log out. Try the wrong password twice.
-4. Point out that **Forgot Password? Reset Here** appears after the second
-   failure.
-5. Fail a third time; show the 15-second countdown and disabled controls.
+4. Point out the failure counter: after the first failure it says
+   “Failed attempts: 1 … 2 more attempts will lock the account for 15 seconds.”
+   After the second, **Forgot Password? Reset Here** appears and the counter says
+   one more attempt.
+5. Fail a third time; show the banner “Too many failed attempts: 3”, tier 1,
+   15-second countdown and disabled controls.
 6. Reload the page while locked; show that the lockout remains.
-7. Optionally show the lockout alert e-mail.
+7. If time allows, fail until 6 and 9 to show the 30-second and 60-second tiers.
+8. Optionally show the lockout alert e-mail, which now states the lockout length.
 
 Say: “The counter is in the database, not a cookie. The IP rule is separate:
 ten failures in ten minutes across any accounts blocks the address.”
