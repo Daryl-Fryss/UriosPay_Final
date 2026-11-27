@@ -137,7 +137,7 @@ function send_otp_email(array $user, string $purpose, string $code, string $expi
  * Warns the account owner about repeated failed sign-in attempts.
  * Never sent for a username that does not exist.
  */
-function send_lockout_alert_email(array $user, int $failures, int $tier, string $lockedUntil): bool
+function send_lockout_alert_email(array $user, int $failures, int $tier, int $seconds): bool
 {
     if ((int) ($user['notify_security_email'] ?? 1) !== 1) {
         return false;
@@ -150,6 +150,7 @@ function send_lockout_alert_email(array $user, int $failures, int $tier, string 
         . '<tr><td style="padding:10px 14px;color:#5d6b82;">Date and time</td><td style="padding:10px 14px;font-weight:600;">' . e(pht(date('Y-m-d H:i:s'))) . ' (PHT)</td></tr>'
         . '<tr><td style="padding:10px 14px;color:#5d6b82;">IP address</td><td style="padding:10px 14px;font-weight:600;">' . e(client_ip()) . '</td></tr>'
         . '<tr><td style="padding:10px 14px;color:#5d6b82;">Browser or device</td><td style="padding:10px 14px;font-weight:600;">' . e(client_user_agent()) . '</td></tr>'
+        . '<tr><td style="padding:10px 14px;color:#5d6b82;">Lockout length</td><td style="padding:10px 14px;font-weight:600;">' . $seconds . ' seconds</td></tr>'
         . '</table>'
         . '<p style="margin:18px 0 10px;font-size:15px;line-height:1.6;">If this was not you, reset your password now:</p>'
         . '<p style="margin:0 0 18px;"><a href="' . e(url('forgot_password.php')) . '" style="background:#0b1f3f;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;">Reset my password</a></p>'

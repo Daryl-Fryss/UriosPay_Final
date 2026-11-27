@@ -92,6 +92,8 @@ function lockout_apply_failure(string $username, ?array $user = null): array
         $row = $select->fetch() ?: [];
 
         $failures = (int) ($row['consecutive_failures'] ?? 0) + 1;
+        $existingLockedUntil = (string) ($row['locked_until'] ?? '');
+        $stillLocked = $existingLockedUntil !== '' && strtotime($existingLockedUntil) > time();
 
         if ($failures === LOCKOUT_TIER1_AT) {
             $tier = 1;
@@ -106,6 +108,10 @@ function lockout_apply_failure(string $username, ?array $user = null): array
 
         if ($tier > 0) {
             $lockedUntil = date('Y-m-d H:i:s', time() + $seconds);
+        } elseif ($stillLocked) {
+            // Never remove a lockout that is still running just because a
+            // concurrent/duplicate failure was recorded.
+            $lockedUntil = $existingLockedUntil;
         }
 
         $update = $pdo->prepare(
@@ -149,10 +155,20 @@ function lockout_apply_failure(string $username, ?array $user = null): array
 
         // Alerts only for real accounts, and only once per tier.
         if ($alertTier > 0 && $user !== null) {
-            $sent = send_lockout_alert_email($user, $failures, $tier, (string) $lockedUntil);
+            $sent = send_lockout_alert_email($user, $failures, $tier, $seconds);
             if (!$sent) {
                 private_log('Lockout alert was not sent for user ' . $user['id_number'] . ' (tier ' . $tier . ').');
             }
+        }
+
+        // SMTP can take several seconds. Restart the lockout after the alert
+        // so the user actually receives the full 15/30/60 seconds on screen.
+        $lockedUntil = date('Y-m-d H:i:s', time() + $seconds);
+        try {
+            db()->prepare('UPDATE login_lockouts SET locked_until = :until WHERE username_key = :key')
+                ->execute([':until' => $lockedUntil, ':key' => $key]);
+        } catch (Throwable $e) {
+            private_log('Could not extend lockout after alert e-mail: ' . $e->getMessage());
         }
     }
 
