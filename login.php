@@ -48,9 +48,6 @@ if (isset($_GET['expired'])) {
 if (isset($_GET['verified'])) {
     flash('success', 'Your account is verified. Log in with your username and password.');
 }
-if (isset($_GET['changed'])) {
-    flash('success', 'Password changed successfully. Sign in with your new password.');
-}
 
 /** The display state used by the Forgot Password link and countdown. */
 function login_page_state(): array

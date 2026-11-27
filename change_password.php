@@ -134,6 +134,7 @@ if (is_post()) {
                     $_SESSION['reset_questions'],
                     $_SESSION['reset_email']
                 );
+                // One success flash only; it is rendered on the login page.
                 flash('success', 'Successfully Change Password. Log in with your new password.');
                 redirect('login.php?changed=1');
             }
@@ -141,7 +142,7 @@ if (is_post()) {
             session_regenerate_id(true);
             $_SESSION['last_activity'] = time();
             flash('success', 'Successfully Change Password.');
-            redirect('change_password.php?changed=1');
+            redirect('change_password.php');
         } catch (Throwable $e) {
             if (isset($pdo) && $pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -177,10 +178,6 @@ if ($mode === 'reset') {
 <?php endif; ?>
 
 <?php if ($mode === 'account'): ?><div class="card"><?php endif; ?>
-
-    <?php if (isset($_GET['changed'])): ?>
-        <div class="alert alert--success" role="status"><?= icon_svg('check', 'icon alert__icon') ?><p>Successfully Change Password.</p></div>
-    <?php endif; ?>
 
     <?php if (isset($errors['general'])): ?>
         <div class="alert alert--error" role="alert"><?= icon_svg('alert', 'icon alert__icon') ?><p><?= e($errors['general']) ?></p></div>
