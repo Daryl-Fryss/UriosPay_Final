@@ -61,9 +61,9 @@ Status values:
 | 25 | Correct credentials | Valid password | OTP e-mail sent; no session yet | PASS (HTTP redirect to OTP page; e-mail MANUAL) |
 | 26 | Incorrect credentials | Wrong password | “Invalid username or password.” | PASS |
 | 27 | Forgot link visibility | After 1 and 2 failures | Hidden then visible | PASS |
-| 28 | Tier 1 lockout | Third failure | 15 seconds, banner “Too many failed attempts: 3”, tier 1 | PASS |
-| 29 | Tier 2 lockout | Sixth failure | 30 seconds, banner count 6, tier 2 | PASS (service-level) |
-| 30 | Tier 3 lockout | Ninth failure | 60 seconds, banner count 9, tier 3 | PASS (service-level) |
+| 28 | Tier 1 lockout | Third failure | 15 seconds, banner “Too many failed attempts: 3” | PASS |
+| 29 | Tier 2 lockout | Sixth failure | 30 seconds, banner count 6 | PASS (service-level) |
+| 30 | Tier 3 lockout | Ninth failure | 60 seconds, banner count 9 | PASS (service-level) |
 | 30a | Failure counter visible | First and second failures | “Failed attempts: 1/2” and “X more attempts…” | PASS |
 | 30b | Next-threshold notice | After a lockout expires | Count and next 3/6/9 threshold with the next duration | PASS |
 | 31 | Lockout survives reload/cookies | New request while locked | Refused from database state | PASS |

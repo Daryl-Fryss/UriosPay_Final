@@ -58,7 +58,7 @@ Screenshots/Week_4/
 | 21 | Login page | `login.php` at desktop width | Username, password, show/hide, CAPTCHA, register link | `W3_01_login.png` | F4, G2 |
 | 22 | Forgot link hidden | Login page before any failure | **No** “Forgot Password? Reset Here” | `W3_02_forgot_hidden.png` | F4 |
 | 23 | Forgot link and counter | After exactly 2 failed attempts | “Failed attempts: 2”, “1 more attempt”, “Forgot Password? Reset Here” | `W3_03_forgot_visible.png` | F4 |
-| 24 | 15-second lockout | Immediately after the 3rd failure | “Too many failed attempts: 3”, tier 1, countdown 15→0, disabled button/link | `W3_04_lockout_15.png` | F4, S4 |
+| 24 | 15-second lockout | Immediately after the 3rd failure | “Too many failed attempts: 3”, countdown 15→0, disabled button/link | `W3_04_lockout_15.png` | F4, S4 |
 | 25 | 30/60-second tiers | 6th / 9th failure (or explain plan if capturing both is slow) | Tier 2/3 banners with 30 and 60 seconds | `W3_05_lockout_30_60.png` | F4, S4 |
 | 26 | Lockout survives reload | Reload while locked | Same lockout banner, not a fresh form | `W3_06_lockout_reload.png` | S4 |
 | 27 | IP block | After 10 failures across usernames from the same machine | “Too many failed attempts from your network…” | `W3_07_ip_block.png` | Protection 5 |

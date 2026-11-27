@@ -222,7 +222,8 @@ function require_login(): void
         json_response(['ok' => false, 'message' => 'Login required.', 'redirect' => url('login.php')], 401);
     }
 
-    flash('error', 'Please log in to continue.');
+    // login.php?required=1 already shows the message; do not also queue a
+    // flash or the user sees the same notice twice.
     redirect('login.php?required=1');
 }
 

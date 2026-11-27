@@ -102,21 +102,6 @@ function lockout_next_step(int $failures): array
     ];
 }
 
-/** The tier and seconds that correspond to an active lockout. */
-function lockout_tier_for_failures(int $failures): array
-{
-    if ($failures >= LOCKOUT_TIER3_AT) {
-        return [3, LOCKOUT_TIER3_SECONDS];
-    }
-    if ($failures >= LOCKOUT_TIER2_AT) {
-        return [2, LOCKOUT_TIER2_SECONDS];
-    }
-    if ($failures >= LOCKOUT_TIER1_AT) {
-        return [1, LOCKOUT_TIER1_SECONDS];
-    }
-    return [0, 0];
-}
-
 /**
  * Records one failed password/answer check and applies the next tier.
  *

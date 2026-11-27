@@ -94,7 +94,11 @@ if (is_post()) {
     } else {
         $locked = lockout_remaining($username);
         if ($locked > 0) {
-            $error = 'This account is temporarily locked. Try again in ' . $locked . ' seconds.';
+            // Show the lockout banner once, with the countdown, instead of
+            // duplicating the same message in the alert above the form.
+            $_SESSION['login_last_username'] = $username;
+            $_SESSION['login_fail_display_for'] = $username;
+            $error = '';
         } else {
             $stmt = db()->prepare('SELECT * FROM users WHERE username = :username LIMIT 1');
             $stmt->execute([':username' => $username]);
@@ -120,7 +124,9 @@ if (is_post()) {
 
                 $state = login_page_state();
                 if ($state['remaining'] > 0) {
-                    $error = 'Too many failed attempts. This account is locked for ' . $state['remaining'] . ' seconds.';
+                    // The lockout banner below already shows the count, tier
+                    // and countdown. Do not repeat it in the alert above.
+                    $error = '';
                 }
             } elseif ($user['status'] === 'pending') {
                 // The password was correct, so this is not enumeration: the
@@ -173,7 +179,6 @@ if ($state['show_forgot'] === false && $state['failures'] >= FORGOT_AFTER_FAILUR
     $state['show_forgot'] = true;
 }
 $nextLockout = lockout_next_step($state['failures']);
-[$currentLockoutTier, $currentLockoutSeconds] = lockout_tier_for_failures($state['failures']);
 
 layout_start('Log in', [
     'layout' => 'auth',
@@ -208,8 +213,7 @@ layout_start('Log in', [
         <?= icon_svg('lock') ?>
         <div>
             <strong>Too many failed attempts: <?= e((string) $state['failures']) ?></strong>
-            <span>Lockout tier <?= e((string) $currentLockoutTier) ?> lasts <?= e((string) $currentLockoutSeconds) ?> seconds.
-                Log-in resumes in <span class="countdown" data-lockout-countdown><?= e((string) $state['remaining']) ?>s</span>.</span>
+            <span>Log-in resumes in <span class="countdown" data-lockout-countdown><?= e((string) $state['remaining']) ?>s</span>.</span>
         </div>
     </div>
 <?php elseif ($state['failures'] > 0): ?>
