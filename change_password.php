@@ -209,7 +209,7 @@ if ($mode === 'reset') {
                 </div>
                 <div class="strength" id="strengthMeter" aria-live="polite">
                     <div class="strength__bar"><span class="strength__seg"></span><span class="strength__seg"></span><span class="strength__seg"></span></div>
-                    <span class="strength__label" data-strength-label>Use 8+ characters with a mix of letters, numbers and symbols.</span>
+                    <span class="strength__label" data-strength-label>Use 8+ characters with an uppercase letter, a lowercase letter, a number and a special character.</span>
                 </div>
                 <?php if (isset($errors['new_password'])): ?>
                     <p class="hint hint--error" data-error-for="new_password"><?= e($errors['new_password']) ?></p>

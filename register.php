@@ -484,19 +484,19 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                     <div class="field">
                         <label for="first_name">First Name <span class="req">*</span></label>
                         <input type="text" id="firstName" name="first_name" maxlength="50" value="<?= e($old['first_name']) ?>"
-                               required data-rule="name" data-label="First Name" aria-describedby="first_name_error" autocomplete="given-name">
+                               required placeholder="Juan" data-rule="name" data-label="First Name" aria-describedby="first_name_error" autocomplete="given-name">
                         <?= field_error($errors, 'first_name') ?>
                     </div>
                     <div class="field">
                         <label for="middle_name">Middle Name <span class="optional">optional</span></label>
                         <input type="text" id="middleName" name="middle_name" maxlength="50" value="<?= e($old['middle_name']) ?>"
-                               data-rule="name" data-label="Middle Name" data-required="0" aria-describedby="middle_name_error" autocomplete="additional-name">
+                               placeholder="Optional" data-rule="name" data-label="Middle Name" data-required="0" aria-describedby="middle_name_error" autocomplete="additional-name">
                         <?= field_error($errors, 'middle_name') ?>
                     </div>
                     <div class="field">
                         <label for="family_name">Family Name <span class="req">*</span></label>
                         <input type="text" id="familyName" name="family_name" maxlength="50" value="<?= e($old['family_name']) ?>"
-                               required data-rule="name" data-label="Family Name" aria-describedby="family_name_error" autocomplete="family-name">
+                               required placeholder="Dela Cruz" data-rule="name" data-label="Family Name" aria-describedby="family_name_error" autocomplete="family-name">
                         <?= field_error($errors, 'family_name') ?>
                     </div>
                     <div class="field">
@@ -535,37 +535,37 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                     <div class="field span-2">
                         <label for="street">Purok / Street <span class="req">*</span></label>
                         <input type="text" id="street" name="street" maxlength="50" value="<?= e($old['street']) ?>" required
-                               autocomplete="address-line1" aria-describedby="street_error">
+                               placeholder="e.g. Purok 1" autocomplete="address-line1" aria-describedby="street_error">
                         <?= field_error($errors, 'street') ?>
                     </div>
                     <div class="field">
                         <label for="barangay">Barangay <span class="req">*</span></label>
                         <input type="text" id="barangay" name="barangay" maxlength="50" value="<?= e($old['barangay']) ?>" required
-                               data-rule="place" data-label="Barangay" autocomplete="address-line2" aria-describedby="barangay_error">
+                               placeholder="Poblacion" data-rule="place" data-label="Barangay" autocomplete="address-line2" aria-describedby="barangay_error">
                         <?= field_error($errors, 'barangay') ?>
                     </div>
                     <div class="field">
                         <label for="city">Municipality / City <span class="req">*</span></label>
                         <input type="text" id="city" name="city" maxlength="50" value="<?= e($old['city']) ?>" required
-                               data-rule="place" data-label="Municipality / City" autocomplete="address-level2" aria-describedby="city_error">
+                               placeholder="Magallanes" data-rule="place" data-label="Municipality / City" autocomplete="address-level2" aria-describedby="city_error">
                         <?= field_error($errors, 'city') ?>
                     </div>
                     <div class="field">
                         <label for="province">Province <span class="req">*</span></label>
                         <input type="text" id="province" name="province" maxlength="50" value="<?= e($old['province']) ?>" required
-                               data-rule="place" data-label="Province" autocomplete="address-level1" aria-describedby="province_error">
+                               placeholder="Agusan del Norte" data-rule="place" data-label="Province" autocomplete="address-level1" aria-describedby="province_error">
                         <?= field_error($errors, 'province') ?>
                     </div>
                     <div class="field">
                         <label for="country">Country <span class="req">*</span></label>
                         <input type="text" id="country" name="country" maxlength="60" value="<?= e($old['country']) ?>" required
-                               data-rule="place" data-label="Country" autocomplete="country-name" aria-describedby="country_error">
+                               placeholder="Philippines" data-rule="place" data-label="Country" autocomplete="country-name" aria-describedby="country_error">
                         <?= field_error($errors, 'country') ?>
                     </div>
                     <div class="field">
                         <label for="zip_code">ZIP Code <span class="req">*</span></label>
                         <input type="text" id="zip_code" name="zip_code" maxlength="4" inputmode="numeric"
-                               value="<?= e($old['zip_code']) ?>" required autocomplete="postal-code" aria-describedby="zip_code_error">
+                               value="<?= e($old['zip_code']) ?>" required placeholder="1234" autocomplete="postal-code" aria-describedby="zip_code_error">
                         <?= field_error($errors, 'zip_code') ?>
                     </div>
                 </div>
@@ -581,14 +581,14 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                     <div class="field">
                         <label for="email">Email Address <span class="req">*</span></label>
                         <input type="email" id="email" name="email" maxlength="100" value="<?= e($old['email']) ?>" required
-                               data-rule="email" autocomplete="email" aria-describedby="email_error">
+                               placeholder="you@example.com" data-rule="email" autocomplete="email" aria-describedby="email_error">
                         <?= field_error($errors, 'email') ?>
                         <p class="hint">Use an inbox you can open — your codes and alerts arrive here.</p>
                     </div>
                     <div class="field">
                         <label for="contact_number">Contact Number <span class="req">*</span></label>
                         <input type="tel" id="contact_number" name="contact_number" maxlength="11" inputmode="numeric"
-                               value="<?= e($old['contact_number']) ?>" required data-rule="contact"
+                               value="<?= e($old['contact_number']) ?>" required placeholder="09XXXXXXXXX" data-rule="contact"
                                autocomplete="tel" aria-describedby="contact_number_error">
                         <?= field_error($errors, 'contact_number') ?>
                         <p class="hint">11 digits, starting with 09.</p>
@@ -596,7 +596,7 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                     <div class="field">
                         <label for="username">Username <span class="req">*</span></label>
                         <input type="text" id="username" name="username" maxlength="20" value="<?= e($old['username']) ?>" required
-                               autocomplete="username" data-username-check="<?= e(url('api/username_check.php')) ?>"
+                               placeholder="e.g. juandelacruz" autocomplete="username" data-username-check="<?= e(url('api/username_check.php')) ?>"
                                aria-describedby="username_error username_availability">
                         <?= field_error($errors, 'username') ?>
                         <p class="hint" id="username_availability" data-username-availability aria-live="polite">6–20 characters; starts with a letter.</p>
@@ -605,13 +605,13 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                         <label for="password">Password <span class="req">*</span></label>
                         <div class="input-group">
                             <input type="password" id="password" name="password" minlength="8" maxlength="64" required
-                                   autocomplete="new-password" aria-describedby="password_error">
+                                   placeholder="Create a strong password" autocomplete="new-password" aria-describedby="password_error">
                             <button type="button" class="input-group__button" data-toggle-password data-target="password"
                                     aria-label="Show password" aria-pressed="false"><?= icon_svg('eye') ?><span data-eye-label hidden>Show</span></button>
                         </div>
                         <div class="strength" id="strengthMeter" aria-live="polite">
                             <div class="strength__bar"><span class="strength__seg"></span><span class="strength__seg"></span><span class="strength__seg"></span></div>
-                            <span class="strength__label" data-strength-label>Use 8+ characters with a mix of letters, numbers and symbols.</span>
+                            <span class="strength__label" data-strength-label>Use 8+ characters with an uppercase letter, a lowercase letter, a number and a special character.</span>
                         </div>
                         <?= field_error($errors, 'password') ?>
                     </div>
@@ -619,7 +619,7 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                         <label for="confirmPassword">Re-enter Password <span class="req">*</span></label>
                         <div class="input-group">
                             <input type="password" id="confirmPassword" name="confirm_password" minlength="8" maxlength="64" required
-                                   autocomplete="new-password" aria-describedby="confirm_password_error">
+                                   placeholder="Re-enter password" autocomplete="new-password" aria-describedby="confirm_password_error">
                             <button type="button" class="input-group__button" data-toggle-password data-target="confirmPassword"
                                     aria-label="Show password" aria-pressed="false"><?= icon_svg('eye') ?></button>
                         </div>
@@ -660,7 +660,7 @@ $maxDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->fo
                             <div class="field">
                                 <label for="answer_<?= $i ?>">Your Answer <?= $i + 1 ?> <span class="req">*</span></label>
                                 <input type="text" id="answer_<?= $i ?>" name="answer[]" maxlength="50"
-                                       value="<?= e($old['answers'][$i] ?? '') ?>" required data-rule="answer"
+                                       value="<?= e($old['answers'][$i] ?? '') ?>" required placeholder="Your answer" data-rule="answer"
                                        data-label="Answer <?= $i + 1 ?>" autocomplete="off"
                                        aria-describedby="answer_<?= $i ?>_error">
                                 <?= field_error($errors, 'answer_' . $i) ?>

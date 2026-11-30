@@ -66,15 +66,16 @@ The old `app.idle_mode` value in the private config is no longer used.
 
 ## 3. Password strength (design decision)
 
-A password is **Weak regardless of score** if it:
+A password is accepted only when it is **Strong**. It must contain at least one
+uppercase letter, one lowercase letter, one number and one special character,
+and it must **not**:
 
-- is on the common-password list (`password`, `12345678`, `qwerty123`, …),
-- is a single character repeated,
-- is shorter than 8 characters, or
-- contains the username, first name or family name (4+ letters, case-insensitive).
+- be on the common-password list (`password`, `12345678`, `qwerty123`, …),
+- be a single character repeated,
+- be shorter than 8 characters, or
+- contain the username, first name or family name (4+ letters, case-insensitive).
 
-Otherwise score +1 for lowercase, uppercase, digit, symbol, length ≥ 12 and
-length ≥ 16. Score 0–2 = Weak (refused), 3–4 = Medium, 5–6 = Strong.
+Missing any character class is reported as Weak and refused.
 
 ## 4. Name rules
 

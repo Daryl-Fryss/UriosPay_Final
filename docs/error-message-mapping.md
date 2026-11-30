@@ -59,6 +59,7 @@ neutral response that does not tell a bot what was detected.
 | Password shorter than 8 | Password must be at least 8 characters. | inline | Updated seed |
 | Password longer than 64 | Password is too long (64 characters at most). | inline | Handout Sec. 4.9 |
 | Password over 72 bytes | Password is too long for secure hashing (72 bytes at most). | inline | bcrypt limit |
+| Password missing a character class | Password must include an uppercase letter, a lowercase letter, a number and a special character. | inline | Strong-password rule |
 | Password scored Weak | Password is too weak. Add more kinds of characters or make it longer. | inline | Design decision §2 |
 | Confirm Password empty | Please re-enter your password. | inline | Required |
 | Passwords differ | Passwords do not match. | inline | Handout Sec. 4.9 |

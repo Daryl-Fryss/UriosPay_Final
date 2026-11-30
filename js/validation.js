@@ -81,17 +81,16 @@
         reasons.push('contains your name or username');
       }
     });
-    var score = 0;
-    if (/[a-z]/.test(password)) { score++; }
-    if (/[A-Z]/.test(password)) { score++; }
-    if (/[0-9]/.test(password)) { score++; }
-    if (/[^A-Za-z0-9]/.test(password)) { score++; }
-    if (password.length >= 12) { score++; }
-    if (password.length >= 16) { score++; }
-    var label = 'Weak';
-    if (reasons.length === 0 && score >= 5) { label = 'Strong'; }
-    else if (reasons.length === 0 && score >= 3) { label = 'Medium'; }
-    return { label: label, score: score, reasons: reasons };
+    var hasLower = /[a-z]/.test(password);
+    var hasUpper = /[A-Z]/.test(password);
+    var hasDigit = /[0-9]/.test(password);
+    var hasSymbol = /[^A-Za-z0-9]/.test(password);
+    if (!hasUpper) { reasons.push('needs an uppercase letter'); }
+    if (!hasLower) { reasons.push('needs a lowercase letter'); }
+    if (!hasDigit) { reasons.push('needs a number'); }
+    if (!hasSymbol) { reasons.push('needs a special character'); }
+    var label = reasons.length === 0 ? 'Strong' : 'Weak';
+    return { label: label, score: 0, reasons: reasons };
   }
 
   function paintStrength(password) {
@@ -105,7 +104,7 @@
     meter.classList.add('strength--' + result.label.toLowerCase());
     if (labelEl) {
       var detail = result.reasons.length ? ' · ' + result.reasons.join(', ') : '';
-      labelEl.textContent = password ? result.label + detail : 'Use 8+ characters with a mix of letters, numbers and symbols.';
+      labelEl.textContent = password ? result.label + detail : 'Use 8+ characters with an uppercase letter, a lowercase letter, a number and a special character.';
     }
     return result;
   }

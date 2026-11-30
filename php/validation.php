@@ -287,12 +287,10 @@ function password_strength(string $password, string $username = '', string $firs
     $score += $length >= 12 ? 1 : 0;
     $score += $length >= 16 ? 1 : 0;
 
-    if ($reasons !== []) {
+    $hasAllClasses = $score >= 4;
+
+    if ($reasons !== [] || !$hasAllClasses) {
         $label = 'Weak';
-    } elseif ($score <= 2) {
-        $label = 'Weak';
-    } elseif ($score <= 4) {
-        $label = 'Medium';
     } else {
         $label = 'Strong';
     }
@@ -314,6 +312,14 @@ function validate_password(string $password, string $username = '', string $firs
     }
     if (strlen($password) > 72) {
         return 'Password is too long for secure hashing (72 bytes at most).';
+    }
+    if (
+        !preg_match('/[a-z]/', $password)
+        || !preg_match('/[A-Z]/', $password)
+        || !preg_match('/[0-9]/', $password)
+        || !preg_match('/[^A-Za-z0-9]/', $password)
+    ) {
+        return 'Password must include an uppercase letter, a lowercase letter, a number and a special character.';
     }
     $strength = password_strength($password, $username, $firstName, $familyName);
     if ($strength['label'] === 'Weak') {

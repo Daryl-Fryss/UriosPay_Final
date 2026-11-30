@@ -39,7 +39,8 @@ No Student Seed Table is included.
 - [x] E-mail valid, lowercase, ≤100, unique
 - [x] Username 6–20, letters/digits, starts with a letter, unique
 - [x] Live username availability check
-- [x] Password 8–64 / 72 bytes, live strength meter, Weak refused
+- [x] Password 8–64 / 72 bytes, live strength meter, only Strong accepted
+      (uppercase + lowercase + number + special character)
 - [x] Confirmation match
 - [x] Three different questions from the handout bank + hashed answers
 - [x] Four approved registration system fields with server-side whitelists
@@ -134,7 +135,7 @@ No Student Seed Table is included.
 - [x] Direct Change Password URL refused
 - [x] Unknown username behaves like a real one
 - [x] Change Password has strength meter and confirmation
-- [x] Same length rules as registration; Weak refused
+- [x] Same length rules as registration; only Strong accepted
 - [x] Last three passwords cannot be reused
 - [x] “Successfully Change Password” and “Mismatch Password” messages
 - [x] New password hashed
@@ -266,7 +267,7 @@ No Student Seed Table is included.
 
 ## Design Decisions (“Your call”)
 - [x] Password hashing algorithm and settings
-- [x] Weak/Medium/Strong definition
+- [x] Strong-password rule (uppercase + lowercase + number + special character)
 - [x] Why answers are hashed
 - [x] Does a failed CAPTCHA count as a failed log-in?
 - [x] Why disabling the back button is not enough

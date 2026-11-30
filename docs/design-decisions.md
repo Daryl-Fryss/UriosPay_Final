@@ -29,21 +29,22 @@ bcrypt only reads the first 72 bytes, so the server rejects passwords longer
 than 72 bytes instead of silently truncating them. Passwords are never encrypted,
 logged, e-mailed or placed in a URL.
 
-## 2. Weak, Medium and Strong
+## 2. Weak vs Strong
 
 Strength is decided on the server and mirrored in JavaScript for live feedback.
+A password is accepted only when it is **Strong**, meaning it contains:
 
-A password is **Weak regardless of its score** if it:
+- at least one **uppercase** letter,
+- at least one **lowercase** letter,
+- at least one **number**, and
+- at least one **special character**,
 
-- is on the built-in common-password list,
-- is one character repeated,
-- is shorter than 8 characters, or
-- contains the username, first name or family name (4+ letters, case-insensitive).
-
-Otherwise points are added: lowercase, uppercase, digit, symbol, length ≥ 12,
-length ≥ 16. A score of 0–2 is Weak, 3–4 is Medium, 5–6 is Strong. Weak is
-refused. This rewards long passphrases instead of short complicated words and
-blocks the passwords attackers guess first.
+and it is **not** on the common-password list, is not one character repeated,
+is at least 8 characters, and does not contain the username, first name or
+family name (4+ letters, case-insensitive). If any character class is missing,
+the password is shown as **Weak** and is refused with a message naming the
+requirement. This replaces the earlier three-tier Weak/Medium/Strong scale with
+a single strong-password rule.
 
 ## 3. Authentication answers are hashed, not stored as text
 
