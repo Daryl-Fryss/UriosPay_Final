@@ -57,11 +57,11 @@ const OTP_MAX_RESENDS = 3;               // extra codes after the first
 const OTP_RESEND_WINDOW_MIN = 15;
 
 // ---------- Sessions ----------
-const NORMAL_IDLE_TIMEOUT_SECONDS = 15;      // normal teacher/staff users
+const NORMAL_IDLE_TIMEOUT_SECONDS = 10;      // normal teacher/staff users
 const ADMIN_IDLE_TIMEOUT_SECONDS = 900;      // administrators: 15 minutes
-const IDLE_WARNING_SECONDS = 60;             // warning before a 15-minute timeout
+const IDLE_WARNING_SECONDS = 60;             
 const SESSION_TIMEOUT_OPTIONS = [
-    15  => '15 seconds',
+    10  => '10 seconds',
     60  => '1 minute',
     300 => '5 minutes',
     900 => '15 minutes',
